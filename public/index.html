@@ -15,232 +15,12 @@
   <link rel="preconnect" href="https://upload.wikimedia.org" />
   <link rel="preconnect" href="https://commons.wikimedia.org" />
   <link rel="stylesheet" href="/style.css" />
-  <style>
-    html.thanksgiving {
-      --bg1: #ae3f69;
-      --bg2: #43203f;
-      --card-bg: #fff8ec;
-      --ink: #38231f;
-      --accent: #a54a30;
-      --accent-dark: #7b293b;
-      --muted: #6f524a;
-    }
-
-    .turkey-hunt[hidden] { display: none; }
-
-    .turkey-hunt {
-      width: 100%;
-      margin: 0 0 18px;
-      padding: 18px clamp(12px, 4vw, 24px);
-      background: #fff1cd;
-      color: #44233d;
-      border: 3px dashed #b63e59;
-      border-radius: 24px;
-      box-shadow: 0 6px 0 #5e244a;
-    }
-
-    .turkey-hunt .hunt-mascot {
-      display: inline-block;
-      font-size: 2.6rem;
-      transform: rotate(-9deg);
-    }
-
-    .turkey-hunt h2 {
-      font-size: clamp(1.5rem, 6vw, 2.15rem);
-      line-height: 1.1;
-    }
-
-    .turkey-hunt p { margin: 8px 0; }
-
-    .hunt-score {
-      display: flex;
-      justify-content: center;
-      gap: 8px;
-      margin: 14px 0 10px;
-    }
-
-    .hunt-score span {
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: #f6d5e5;
-      font-weight: 750;
-    }
-
-    .hunt-score span:last-child { background: #d5edc9; }
-
-    .hunt-plates {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      max-width: 24rem;
-      margin: 0 auto;
-    }
-
-    .hunt-plates button, .hunt-replay {
-      font: inherit;
-      color: inherit;
-      cursor: pointer;
-    }
-
-    .hunt-plates button {
-      min-height: 57px;
-      padding: 4px;
-      border: 2px solid #c35a75;
-      border-radius: 16px;
-      background: #fffcf2;
-      font-size: 1.65rem;
-      box-shadow: 0 3px 0 #eab4bc;
-    }
-
-    .hunt-plates button[aria-disabled="true"] {
-      background: #ffe0ab;
-      box-shadow: none;
-      cursor: default;
-    }
-
-    .hunt-plates button[data-turkey] {
-      background: #f9cede;
-      animation: turkey-pop 320ms ease-out;
-    }
-
-    .hunt-plates button:focus-visible, .hunt-replay:focus-visible {
-      outline: 3px solid #542852;
-      outline-offset: 2px;
-    }
-
-    .hunt-replay {
-      min-height: 44px;
-      padding: 7px 14px;
-      border: 0;
-      border-radius: 999px;
-      background: #a52c52;
-      color: #fff;
-      font-weight: 750;
-    }
-
-    .hunt-status {
-      min-height: 2.8em;
-      font-weight: 700;
-      line-height: 1.4;
-    }
-
-    @keyframes turkey-pop {
-      50% { transform: rotate(-8deg) scale(1.16); }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .hunt-plates button[data-turkey] { animation: none; }
-    }
-  </style>
-  <script>
-    (() => {
-      document.addEventListener('DOMContentLoaded', () => {
-          const game = document.querySelector('.turkey-hunt');
-          const plates = Array.from(game.querySelectorAll('.hunt-plates button'));
-          const scores = Array.from(game.querySelectorAll('.hunt-score span'));
-          const status = game.querySelector('.hunt-status');
-          const replay = game.querySelector('.hunt-replay');
-          const players = ['Louie', 'Ariel'];
-          const turkey = { icon: '🦃', name: 'a runaway turkey' };
-          const dishes = [
-            turkey, turkey, turkey,
-            { icon: '🥧', name: 'pumpkin pie' },
-            { icon: '🌽', name: 'corn' },
-            { icon: '🥔', name: 'a potato' },
-          ];
-          let shuffled;
-          let points;
-          let starter = 1;
-          let turn;
-          let winner;
-
-          function showScores() {
-            scores.forEach((score, index) => {
-              score.textContent = players[index] + ' ' + points[index];
-            });
-          }
-
-          function reset() {
-            shuffled = [...dishes];
-            for (let index = shuffled.length - 1; index > 0; index--) {
-              const swap = Math.floor(Math.random() * (index + 1));
-              [shuffled[index], shuffled[swap]] = [shuffled[swap], shuffled[index]];
-            }
-            points = [0, 0];
-            starter = 1 - starter;
-            turn = starter;
-            winner = false;
-            plates.forEach((plate, index) => {
-              plate.textContent = '🍽️';
-              plate.setAttribute('aria-label', 'Lift plate ' + (index + 1));
-              plate.removeAttribute('aria-disabled');
-              plate.removeAttribute('data-turkey');
-            });
-            showScores();
-            status.textContent = players[turn] + ', lift a plate!';
-          }
-
-          plates.forEach((plate, index) => {
-            plate.addEventListener('click', () => {
-              if (winner || plate.hasAttribute('aria-disabled')) return;
-              const dish = shuffled[index];
-              plate.textContent = dish.icon;
-              plate.setAttribute('aria-label', 'Plate ' + (index + 1) + ' revealed ' + dish.name);
-              plate.setAttribute('aria-disabled', 'true');
-
-              if (dish === turkey) {
-                plate.setAttribute('data-turkey', '');
-                points[turn]++;
-                showScores();
-                if (points[turn] === 2) {
-                  winner = true;
-                  plates.forEach((item) => item.setAttribute('aria-disabled', 'true'));
-                  status.textContent = 'Gobble gobble! ' + players[turn] + ' wins. Loser does the dishes.';
-                  return;
-                }
-              }
-
-              const found = players[turn] + ' found ' + dish.name + '!';
-              turn = 1 - turn;
-              status.textContent = found + ' ' + players[turn] + ', your turn.';
-            });
-          });
-
-          replay.addEventListener('click', () => {
-            reset();
-            plates[0].focus();
-          });
-          reset();
-          game.hidden = false;
-      });
-    })();
-  </script>
-  <link rel="stylesheet" href="/thanksgiving.css?v=1">
-  <script src="/thanksgiving.js?v=1"></script>
 </head>
-<body data-feast-game="dobble">
+<body>
   <div class="wrap">
-    <div class="feast-toolbar"><button class="feast-switch" type="button" aria-pressed="false"><span aria-hidden="true">🦃</span> Thanksgiving mode</button><span class="feast-state" aria-hidden="true"><span class="classic-only">Classic</span><span class="feast-only">Feast mode!</span></span></div>
     <div class="brand-mark">A + L</div>
-    <h1><span class="classic-only">💘 Our Favourite Things</span><span class="feast-only">🦃 Our Favourite Feast</span></h1>
+    <h1>💘 Our Favourite Things</h1>
     <p class="subtitle">Games, memories &amp; date nights — made just for us</p>
-
-    <section class="turkey-hunt" aria-labelledby="turkey-hunt-title" hidden>
-      <span class="hunt-mascot" aria-hidden="true">🦃</span>
-      <h2 id="turkey-hunt-title">The Great Turkey Escape</h2>
-      <p>Three turkeys have escaped the Thanksgiving table. Take turns lifting plates. First to catch two wins!</p>
-      <div class="hunt-score"><span>Louie 0</span><span>Ariel 0</span></div>
-      <div class="hunt-plates" role="group" aria-label="Thanksgiving plates">
-        <button type="button">🍽️</button>
-        <button type="button">🍽️</button>
-        <button type="button">🍽️</button>
-        <button type="button">🍽️</button>
-        <button type="button">🍽️</button>
-        <button type="button">🍽️</button>
-      </div>
-      <p class="hunt-status" role="status"></p>
-      <button class="hunt-replay" type="button">Shuffle the plates</button>
-    </section>
 
     <div class="scoreboard-card">
       <div class="scoreboard-label">🏆 ALL-TIME</div>
@@ -261,7 +41,7 @@
     <a href="#" class="feature-card" id="spotMatchCard">
       <div class="feature-card-emoji">🎴</div>
       <div class="feature-card-body">
-        <div class="feature-card-title"><span class="classic-only">SPOT THE MATCH</span><span class="feast-only">TURKEY DOBBLE</span></div>
+        <div class="feature-card-title">SPOT THE MATCH</div>
         <div class="feature-card-sub">Our Dobble-style card game — tap to play</div>
       </div>
       <div class="feature-card-arrow">›</div>
@@ -274,7 +54,7 @@
       <div class="panel-eyebrow">
         <span class="panel-eyebrow-emoji">🎴</span>
         <div>
-          <div class="panel-eyebrow-title"><span class="classic-only">Spot The Match</span><span class="feast-only">Turkey Dobble</span></div>
+          <div class="panel-eyebrow-title">Spot The Match</div>
           <div class="panel-eyebrow-sub">Our Dobble-style card game — scan to join on your phone</div>
         </div>
       </div>
@@ -302,12 +82,12 @@
       <div class="feature-cards">
         <a href="/word-chain" class="feature-card">
           <div class="feature-card-emoji" aria-hidden="true">Aa</div>
-          <div class="feature-card-body"><div class="feature-card-title"><span class="classic-only">WORD CHAIN</span><span class="feast-only">PUMPKIN PIE WORD CHAIN</span></div><div class="feature-card-sub">Guess the next word. Get it right and keep going.</div></div>
+          <div class="feature-card-body"><div class="feature-card-title">WORD CHAIN</div><div class="feature-card-sub">Guess the next word. Get it right and keep going.</div></div>
           <div class="feature-card-arrow">›</div>
         </a>
         <a href="/cambio.html" class="feature-card">
           <div class="feature-card-emoji">♠️</div>
-          <div class="feature-card-body"><div class="feature-card-title"><span class="classic-only">CAMBIO</span><span class="feast-only">TURKEY CAMBIO</span></div><div class="feature-card-sub">Four secret cards. A little memory, a little mischief. Louie vs Ariel.</div></div>
+          <div class="feature-card-body"><div class="feature-card-title">CAMBIO</div><div class="feature-card-sub">Four secret cards. A little memory, a little mischief. Louie vs Ariel.</div></div>
           <div class="feature-card-arrow">›</div>
         </a>
         <a href="/draft-night.html" class="feature-card">
