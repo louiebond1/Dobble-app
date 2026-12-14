@@ -29,6 +29,7 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 require('./lib/jinx')(app, io);
+require('./lib/krillion')(app, io);
 
 const PORT = process.env.PORT || 3000;
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O/1/I/L

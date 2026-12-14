@@ -1,5 +1,7 @@
 node_modules
 data/stats.json
+data/fathom.json
+data/krillion.json
 data/predict-stats.json
 data/dates-log.json
 data/leaderboard.json
