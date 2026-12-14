@@ -1,0 +1,24 @@
+app = "dobble-app-louie"
+primary_region = "lhr"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "3000"
+
+[http_service]
+  auto_start_machines = true
+  auto_stop_machines = false
+  force_https = true
+  internal_port = 3000
+  min_machines_running = 1
+  processes = ["app"]
+
+[[mounts]]
+  destination = "/data"
+  source = "draft2_data"
+
+[[vm]]
+  memory = "256mb"
+  size = "shared-cpu-1x"
