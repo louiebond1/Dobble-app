@@ -147,14 +147,15 @@ test('answer counts and streaks persist on disk and a second dive is allowed', a
   }
 });
 
-test('outbound Krillion links are gone and Jinx remains', () => {
+test('outbound Krillion links and Jinx are gone and Fathom remains', () => {
   const index = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
-  const jinx = fs.readFileSync(path.join(__dirname, '../public/jinx.html'), 'utf8');
   const page = fs.readFileSync(path.join(__dirname, '../public/fathom.html'), 'utf8');
+  const server = fs.readFileSync(path.join(__dirname, '../server.js'), 'utf8');
   assert.equal(index.includes('krillion.io'), false);
-  assert.equal(jinx.includes('krillion.io'), false);
   assert.equal(page.includes('krillion.io'), false);
+  assert.equal(index.includes('jinx'), false);
+  assert.equal(server.includes("require('./lib/jinx')"), false);
+  assert.equal(fs.existsSync(path.join(__dirname, '../public/jinx.html')), false);
   assert.match(index, /href="\/fathom"/);
-  assert.match(jinx, /Jinx/);
   assert.match(page, /Fathom/);
 });
