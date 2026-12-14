@@ -69,6 +69,7 @@
   }
   function boot() {
     screen = 'boot';
+    document.body.classList.add('on-surface');
     seaApi()?.setDepth(0);
     paint('<section class="screen center"><div class="boot-mark"></div><p>descending…</p></section>');
     setTimeout(() => { if (screen === 'boot') intro(); }, 900);
@@ -76,6 +77,7 @@
   function intro() {
     screen = 'intro';
     clearInterval(clock);
+    document.body.classList.add('on-surface');
     seaApi()?.setDepth(0);
     const letters = 'FATHOM'.split('').map((letter, i) => `<span style="animation-delay:${i * 70}ms">${letter}</span>`).join('');
     paint(`<section class="screen surface-screen">
@@ -99,6 +101,7 @@
       dive = await api('/api/fathom/dive', { playerId });
       playerId = dive.playerId;
       localStorage.setItem('fathom-player', playerId);
+      document.body.classList.remove('on-surface');
       showRound();
     } catch (err) {
       paint(`<section class="screen center"><p>${esc(err.message)}</p><button class="btn" id="retry" type="button">Try again</button></section>`);
@@ -111,6 +114,7 @@
   function showRound() {
     screen = 'round';
     clearInterval(clock);
+    document.body.classList.remove('on-surface');
     seaApi()?.setDepth(dive.depth || 0);
     const squares = Array.from({ length: dive.total }, (_, i) => `<i class="${i + 1 === dive.index ? 'now' : i + 1 < dive.index ? 'done' : ''}"></i>`).join('');
     paint(`<section class="screen">
@@ -139,7 +143,7 @@
     const timer = document.querySelector('#timer');
     const goBtn = document.querySelector('#go');
     input.focus();
-    input.oninput = () => { goBtn.disabled = !input.value.trim(); };
+    input.oninput = () => { goBtn.disabled = !input.value.trim(); note.textContent = ''; };
     const tick = () => {
       const left = remaining();
       const circ = 113.1;
@@ -208,7 +212,10 @@
     if (screen !== 'plunge') return;
     const color = TIER[beat.tierId] || 'var(--foam)';
     const last = dive.index === dive.total;
-    paint(`<section class="screen"><div class="result-card" style="color:${color}">
+    const squares = Array.from({ length: dive.total }, (_, i) => `<i class="${i + 1 <= dive.index ? 'done' : ''}"></i>`).join('');
+    paint(`<section class="screen">
+      <div class="hud"><div><span>DEPTH</span><b id="depth">${metres(dive.depth)}</b></div><div class="squares" aria-hidden="true">${squares}</div><div class="right score"><span>SCORE</span><b>${dive.score}</b></div></div>
+      <div class="result-card" style="color:${color}">
       <p class="tag" style="color:${color}"><i class="tier-icon" style="background:${color}"></i>${esc(beat.tier || 'Miss')}</p>
       <h1>${esc(beat.answer || '—')}</h1>
       <p>+${beat.points || 0} pts, sink ${metres(plan.metres)}m</p>
@@ -298,6 +305,7 @@
   function partyHome() {
     screen = 'party';
     partySig = '';
+    document.body.classList.remove('on-surface');
     clearInterval(clock);
     seaApi()?.setDepth(220, { smooth: true });
     if (socket) { socket.disconnect(); socket = null; }

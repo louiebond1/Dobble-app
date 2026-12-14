@@ -44,6 +44,7 @@ body.contrast { --foam: #fff; --muted: #d5e2ff; }
 }
 #ocean-shift { position: absolute; left: 0; right: 0; top: 0; will-change: auto; }
 #ocean-column { position: relative; }
+.sky-cap { background: linear-gradient(#d9f3ff 0%, #9fd4f2 46%, #3d8ec4 100%); }
 .zone { position: relative; width: 100%; }
 .zone-sun { background: linear-gradient(#b7dcff 0%, #3d8ec4 28%, #13527e 70%, #0b3a5c 100%); }
 .zone-twilight { background: linear-gradient(#0b3a5c, #0a2744 40%, #07182e 100%); }
@@ -210,7 +211,11 @@ h1, h2, p { margin: 0; }
 .tiny { color: var(--muted); font-size: 12px; }
 .hidden { display: none; }
 .zone-banner { font-size: clamp(22px, 6vw, 34px); letter-spacing: .08em; text-transform: uppercase; color: #7deaff; }
-.surface-screen { position: relative; justify-content: flex-end; gap: 12px; background: transparent; text-shadow: none; overflow: hidden; }
+body.on-surface #ocean { visibility: hidden; }
+.surface-screen {
+  position: relative; justify-content: flex-end; gap: 12px; overflow: hidden; text-shadow: none;
+  background: linear-gradient(#e8f7ff 0%, #b9e4fb 40%, #7ec8ea 52%, #1a6ea8 72%, #0e5f96 100%);
+}
 .sky {
   position: absolute; left: 0; right: 0; top: 0; height: 46vh; z-index: 0;
   background: linear-gradient(#e8f7ff 0%, #b9e4fb 62%, #7ec8ea 100%);
@@ -219,7 +224,9 @@ h1, h2, p { margin: 0; }
 .boat { position: absolute; left: 14%; bottom: 18px; width: 118px; }
 .mascot { position: absolute; right: 16%; bottom: 22px; width: 72px; }
 .surface-copy { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 12px; padding-bottom: 8px; }
-.surface-copy .word { color: #12324d; text-shadow: none; }
+.surface-copy .word { color: #f7fbff; text-shadow: 0 3px 0 #12324d; }
+.result-card { margin-top: 18px; }
+.result-card .btn { margin-top: 18px; }
 .rules-line { color: #e8f1ff; text-align: center; max-width: 22rem; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
 .squares { display: flex; gap: 4px; justify-content: center; align-items: center; }
 .squares i { width: 11px; height: 11px; border: 2px solid rgba(232,241,255,.75); display: block; }

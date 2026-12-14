@@ -26,9 +26,8 @@ function dropPlan(tierId, points) {
   return { tierId: id, metres, ms: DROP_MS[id], bob: id === 'miss' || metres === 0 };
 }
 
-function cameraOffset(depthMetres, viewHeight) {
-  const height = Math.max(1, viewHeight || 800);
-  return depthMetres * PX_PER_METRE - height * 0.32;
+function cameraOffset(depthMetres) {
+  return (Number(depthMetres) || 0) * PX_PER_METRE;
 }
 
 const TIER_STOPS = [
@@ -100,6 +99,15 @@ function bootSea() {
   shift.id = 'ocean-shift';
   const column = document.createElement('div');
   column.id = 'ocean-column';
+  const cap = document.createElement('div');
+  cap.className = 'sky-cap';
+  column.appendChild(cap);
+  const placed = [];
+  const pad = () => window.innerHeight * 0.32;
+  function place(el, metres) {
+    placed.push({ el, metres });
+    el.style.top = `${pad() + metres * PX_PER_METRE}px`;
+  }
   const bands = [
     ['sun', 0, 1000],
     ['twilight', 1000, 2500],
@@ -121,7 +129,7 @@ function bootSea() {
   for (const life of LIFE) {
     const el = document.createElement('div');
     el.className = `life life-${life.kind}`;
-    el.style.top = `${life.depth * PX_PER_METRE}px`;
+    place(el, life.depth);
     el.style.left = `${life.x}%`;
     el.innerHTML = creatureSvg(life.kind);
     column.appendChild(el);
@@ -129,7 +137,7 @@ function bootSea() {
   for (const [depth, text] of FACTS) {
     const fact = document.createElement('p');
     fact.className = 'fact';
-    fact.style.top = `${depth * PX_PER_METRE}px`;
+    place(fact, depth);
     fact.textContent = text;
     column.appendChild(fact);
   }
@@ -141,7 +149,7 @@ function bootSea() {
   for (let metres = 0; metres <= 7000; metres += 100) {
     const mark = document.createElement('div');
     mark.className = metres % 500 === 0 ? 'mark major' : 'mark';
-    mark.style.top = `${metres * PX_PER_METRE}px`;
+    place(mark, metres);
     if (metres % 200 === 0) mark.dataset.m = `${metres.toLocaleString('en-GB')} m`;
     ruler.appendChild(mark);
   }
@@ -191,6 +199,8 @@ function bootSea() {
   }
 
   function resize() {
+    cap.style.height = `${pad()}px`;
+    for (const item of placed) item.el.style.top = `${pad() + item.metres * PX_PER_METRE}px`;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
     canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
@@ -275,7 +285,7 @@ function bootSea() {
       for (const stop of linesForDrop(from, plan)) {
         const line = document.createElement('div');
         line.className = `tier-line${stop.hit ? ' hit' : ''}`;
-        line.style.top = `${stop.depth * PX_PER_METRE}px`;
+        line.style.top = `${pad() + stop.depth * PX_PER_METRE}px`;
         const label = document.createElement('span');
         label.textContent = `${stop.name} ${stop.points}`;
         line.appendChild(label);
