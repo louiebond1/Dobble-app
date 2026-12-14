@@ -143,7 +143,9 @@
     const timer = document.querySelector('#timer');
     const goBtn = document.querySelector('#go');
     input.focus();
-    input.oninput = () => { goBtn.disabled = !input.value.trim(); note.textContent = ''; };
+    const arm = () => { goBtn.disabled = !input.value.trim(); note.textContent = ''; };
+    input.oninput = arm;
+    input.onkeydown = arm;
     const tick = () => {
       const left = remaining();
       const circ = 113.1;
