@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050a14">
+  <title>Fathom</title>
+  <link rel="stylesheet" href="/fathom.css">
+</head>
+<body>
+  <div id="sea" aria-hidden="true"></div>
+  <button id="menuBtn" type="button" aria-label="Open menu" aria-haspopup="dialog" aria-controls="menu">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 3h16v3H2zm0 6h16v3H2zm0 6h16v3H2z"/></svg>
+  </button>
+  <dialog id="menu" aria-labelledby="menuTitle">
+    <div class="menu-panel">
+      <header>
+        <div>
+          <p class="eyebrow">FATHOM</p>
+          <h2 id="menuTitle">Menu</h2>
+        </div>
+        <button type="button" id="menuClose" aria-label="Close menu">×</button>
+      </header>
+      <p class="rule"><span>Dive in</span></p>
+      <nav>
+        <button type="button" data-go="intro">Daily-style dive</button>
+        <button type="button" data-go="party">Puffer pass</button>
+        <button type="button" data-go="log">Dive log</button>
+        <button type="button" data-go="settings">Settings</button>
+        <button type="button" data-go="rules">How it works</button>
+      </nav>
+      <p class="menu-foot"><a href="/">All games</a></p>
+    </div>
+  </dialog>
+  <main id="app"></main>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/fathom.js"></script>
+</body>
+</html>
