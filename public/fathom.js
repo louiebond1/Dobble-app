@@ -1,10 +1,19 @@
 (() => {
   'use strict';
   const app = document.querySelector('#app');
-  const sea = document.querySelector('#sea');
   const menu = document.querySelector('#menu');
+  const seaApi = () => window.FathomSea;
   const MARKS = [[200, 'easy light thins out'], [332, 'record scuba depth'], [1000, 'sunlight stops'], [2250, 'penguins turn around above this'], [3800, 'a wreck sits here'], [6000, 'the hadal dark'], [7000, 'the trench floor']];
   const TIER = { foam: 'var(--foam-tier)', clever: 'var(--clever)', school: 'var(--school)', rare: 'var(--rare)', deep: 'var(--deep)', gem: 'var(--gem)', miss: 'var(--miss)' };
+  const QUIP = {
+    foam: 'Right on the surface.',
+    clever: 'The crowd had that one too.',
+    school: 'A solid swim.',
+    rare: 'That one does not come up often.',
+    deep: 'Almost nobody goes there.',
+    gem: 'You found the floor.',
+    miss: 'Nothing caught. You bob in place.',
+  };
   let settings = loadSettings();
   let playerId = localStorage.getItem('fathom-player') || '';
   let card = { streak: 0, best: 0, dives: 0, recent: [] };
@@ -13,8 +22,14 @@
   let clock = 0;
   let busy = false;
   let party = null;
+  let partySig = '';
   let socket = null;
   let ticket = null;
+  function partyDepth(state) {
+    if (!state || state.phase === 'lobby' || state.phase === 'countdown') return 220;
+    if (state.phase === 'done') return 1100;
+    return 480 + (state.pressure || 0) * 280;
+  }
 
   function loadSettings() {
     try { return { clear: false, sound: true, contrast: false, ...JSON.parse(localStorage.getItem('fathom-settings') || '{}') }; }
@@ -51,31 +66,30 @@
   }
   function paint(html) {
     app.innerHTML = html;
-    sea.style.transform = `translateY(${Math.min(220, (dive?.depth || 0) / 40)}px)`;
   }
   function boot() {
     screen = 'boot';
+    seaApi()?.setDepth(0);
     paint('<section class="screen center"><div class="boot-mark"></div><p>descending…</p></section>');
     setTimeout(() => { if (screen === 'boot') intro(); }, 900);
   }
   function intro() {
     screen = 'intro';
     clearInterval(clock);
+    seaApi()?.setDepth(0);
     const letters = 'FATHOM'.split('').map((letter, i) => `<span style="animation-delay:${i * 70}ms">${letter}</span>`).join('');
-    paint(`<section class="screen center">
-      <p class="tag">the unlimited dive</p>
-      <div class="word">${letters}</div>
-      <p class="lede">Seven prompts. Rare answers sink. Obvious ones barely move.</p>
-      <ol class="rules">
-        <li>Seven prompts. Twenty-five seconds each.</li>
-        <li>Name one thing that fits. A misspelt try is not the end.</li>
-        <li>Rare answers sink. Obvious ones float.</li>
-        <li>The pick that feels clever is usually the crowd’s pick too.</li>
-        <li>Every point is ten metres. 700 is the trench.</li>
-        <li>Then dive again. Nothing here is once a day.</li>
-      </ol>
-      <div class="meta"><span>dive #${card.dives + 1}</span><span>streak ${card.streak}</span><span>best ${card.best}</span></div>
-      <button class="btn solid" id="begin" type="button">▼ Begin descent ▼</button>
+    paint(`<section class="screen surface-screen">
+      <div class="sky" aria-hidden="true">
+        <svg class="boat" viewBox="0 0 120 48"><path fill="#8d5a32" d="M8 28h104l-10 14H18z"/><path stroke="#12324d" stroke-width="3" d="M34 28V8h3v20"/><path fill="#f4fbff" d="M37 10h28l-6 16H37z"/></svg>
+        <svg class="mascot" viewBox="0 0 64 64"><circle cx="32" cy="30" r="18" fill="#d7e7f2" stroke="#12324d" stroke-width="3"/><circle cx="32" cy="30" r="10" fill="#16324a"/><circle cx="28" cy="28" r="2" fill="#e8f1ff"/><circle cx="36" cy="28" r="2" fill="#e8f1ff"/><path stroke="#12324d" stroke-width="3" d="M32 12v-6M24 48h16"/></svg>
+        <svg class="horizon" viewBox="0 0 390 36" preserveAspectRatio="none"><path d="M0 18 Q20 4 40 18 T80 18 T120 18 T160 18 T200 18 T240 18 T280 18 T320 18 T360 18 T400 18 V36 H0Z" fill="#1a6ea8"/></svg>
+      </div>
+      <div class="surface-copy">
+        <div class="word">${letters}</div>
+        <p class="rules-line">Seven prompts. Twenty-five seconds each. Rarer answers sink deeper.</p>
+        <p class="tiny">dive #${card.dives + 1} · streak ${card.streak} · best ${card.best}</p>
+        <button class="btn solid" id="begin" type="button">Begin descent</button>
+      </div>
     </section>`);
     document.querySelector('#begin').onclick = startDive;
   }
@@ -97,28 +111,41 @@
   function showRound() {
     screen = 'round';
     clearInterval(clock);
+    seaApi()?.setDepth(dive.depth || 0);
+    const squares = Array.from({ length: dive.total }, (_, i) => `<i class="${i + 1 === dive.index ? 'now' : i + 1 < dive.index ? 'done' : ''}"></i>`).join('');
     paint(`<section class="screen">
-      <div class="hud"><div><span>DEPTH</span><b id="depth">${metres(dive.depth)}</b></div><div class="round-label">PROMPT ${dive.index} OF ${dive.total}</div><div class="right"><span>SCORE</span><b id="score">${dive.score}</b></div></div>
-      <h1 class="prompt">${esc(dive.prompt)}</h1>
+      <div class="hud"><div><span>DEPTH</span><b id="depth">${metres(dive.depth)}</b></div><div class="squares" aria-hidden="true">${squares}</div><div class="right score"><span>SCORE</span><b id="score">${dive.score}</b></div></div>
+      <div class="play-card">
+        <p class="tag">prompt ${dive.index} of ${dive.total}</p>
+        <h1>${esc(dive.prompt)}</h1>
+        <p class="hint">Rarer answers sink deeper.</p>
+      </div>
       <div class="dock">
         <p class="note" id="note" role="status"></p>
         <form id="form"><div class="dock-row">
+          <div class="timer-wrap" id="timer">
+            <svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18"></circle><circle id="ring" class="prog" cx="22" cy="22" r="18"></circle></svg>
+            <span id="time" role="timer">25</span>
+          </div>
           <input id="answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="80" placeholder="type one answer…" aria-label="Your answer">
-          <button class="dive-btn" id="go" type="submit">Dive</button>
+          <button class="dive-btn" id="go" type="submit" disabled>Dive</button>
         </div></form>
-        <div class="fuse" aria-hidden="true"><span id="fuse"></span></div>
-        <div class="time" id="time" role="timer"></div>
       </div>
     </section>`);
     const input = document.querySelector('#answer');
     const note = document.querySelector('#note');
-    const fuse = document.querySelector('#fuse');
+    const ring = document.querySelector('#ring');
     const time = document.querySelector('#time');
+    const timer = document.querySelector('#timer');
+    const goBtn = document.querySelector('#go');
     input.focus();
+    input.oninput = () => { goBtn.disabled = !input.value.trim(); };
     const tick = () => {
       const left = remaining();
-      fuse.style.transform = `scaleX(${left / 25000})`;
+      const circ = 113.1;
+      ring.style.strokeDashoffset = String(circ * (1 - left / 25000));
       time.textContent = `${Math.ceil(left / 1000)}`;
+      timer.classList.toggle('low', left <= 8000);
       if (left <= 0) { clearInterval(clock); sink(input.value); }
     };
     tick();
@@ -134,14 +161,14 @@
       try {
         const beat = await api('/api/fathom/answer', { diveId: dive.diveId, text });
         if (beat.accepted === false && !beat.missed) {
-          note.innerHTML = `${esc(beat.reason || 'Not in this set.')}${beat.correction ? ` <button type="button" id="fix">Use ${esc(beat.correction)}</button>` : ''}`;
+          note.innerHTML = `Not on the list, try again${beat.correction ? ` <button type="button" id="fix">Use ${esc(beat.correction)}</button>` : ''}`;
           input.classList.remove('shake');
           void input.offsetWidth;
           input.classList.add('shake');
           beep(180, 90);
           if (settings.clear) input.value = '';
           if (beat.correction) document.querySelector('#fix').onclick = () => { input.value = beat.correction; input.focus(); };
-          document.querySelector('#go').disabled = false;
+          goBtn.disabled = !input.value.trim();
           busy = false;
           if (remaining() <= 0) { busy = true; return miss(); }
           return;
@@ -171,20 +198,24 @@
   }
   function plunge(beat) {
     screen = 'plunge';
+    const plan = seaApi()?.dropPlan(beat.tierId, beat.points) || { tierId: beat.tierId || 'miss', metres: (beat.points || 0) * 10, ms: 1200, bob: !beat.points };
+    const from = Math.max(0, (dive.depth || 0) - plan.metres);
+    const ms = seaApi()?.descend(from, plan) || 0;
+    paint(`<div class="pill">${esc(beat.answer || 'miss')}</div>`);
+    setTimeout(() => { if (screen === 'plunge') resultCard(beat, plan); }, ms + 280);
+  }
+  function resultCard(beat, plan) {
+    if (screen !== 'plunge') return;
     const color = TIER[beat.tierId] || 'var(--foam)';
-    paint(`<section class="screen plunge" style="color:${color}">
-      <p class="tag">${esc(beat.prompt || dive.prompt)}</p>
-      <div class="tier">${esc((beat.tier || 'Miss').toUpperCase())}</div>
-      <q>${esc(beat.answer || '—')}</q>
-      <p>${beat.points || 0} · ${metres((beat.points || 0) * 10)} m</p>
-      <p class="tiny">${beat.common ? `most people say ${esc(beat.common)}` : ''}${beat.trench ? ` · gem: ${esc(beat.trench)}` : ''}</p>
-      <p class="tiny">depth ${metres(beat.depth)} · score ${beat.score}</p>
-      <button class="btn" id="onward" type="button">Sink further</button>
-    </section>`);
-    let moved = false;
-    const go = () => { if (moved) return; moved = true; clearTimeout(wait); onward(); };
-    document.querySelector('#onward').onclick = go;
-    const wait = setTimeout(go, 2200);
+    const last = dive.index === dive.total;
+    paint(`<section class="screen"><div class="result-card" style="color:${color}">
+      <p class="tag" style="color:${color}"><i class="tier-icon" style="background:${color}"></i>${esc(beat.tier || 'Miss')}</p>
+      <h1>${esc(beat.answer || '—')}</h1>
+      <p>+${beat.points || 0} pts, sink ${metres(plan.metres)}m</p>
+      <p class="hint">${esc(QUIP[beat.tierId] || QUIP.miss)}</p>
+      <button class="btn solid" id="onward" type="button">${last ? 'Surface' : 'Descend'}</button>
+    </div></section>`);
+    document.querySelector('#onward').onclick = onward;
   }
   async function onward() {
     if (screen !== 'plunge') return;
@@ -207,17 +238,25 @@
     card.streak = data.streak ?? card.streak;
     card.best = data.best ?? card.best;
     card.dives = data.dives ?? card.dives;
-    const rows = (data.rounds || []).map((round) => `<div class="log-row"><span>${esc(round.emoji || '⬛')}</span><b>${esc(round.prompt)}</b><span>${esc(round.answer || '—')} · ${round.points}</span></div>`).join('');
+    seaApi()?.setDepth(data.depth || 0);
+    const rounds = data.rounds || [];
+    const chart = rounds.map((round) => `<i style="height:${Math.max(6, round.points || 0)}%;background:${TIER[round.tierId] || 'var(--miss)'}"></i>`).join('');
+    const rows = rounds.map((round) => `<div class="log-row"><span>${esc(round.emoji || '⬛')}</span><b>${esc(round.prompt)}</b><span>${esc(round.answer || '—')} · ${round.points}</span></div>`).join('');
     paint(`<section class="screen results">
-      <p class="verdict">${esc(data.verdict || '')}</p>
+      <p class="zone-banner">${esc(data.zone || 'Surface')}</p>
       <div class="score-xl">${data.score}</div>
-      <p>${metres(data.depth)} m down · ${esc(data.zone || '')}</p>
+      <p>${metres(data.depth)} m down</p>
+      <div class="chart" aria-hidden="true">${chart}</div>
+      <p class="verdict">${esc(data.verdict || '')}</p>
+      <p class="tiny">${esc(data.line || '')}</p>
+      <pre class="share-box">${esc(data.share || '')}</pre>
       <p class="tiny">${data.betterThan != null ? `better than ${data.betterThan}% of logged dives` : ''} · streak ${data.streak ?? 0}</p>
       <p class="grid">${esc((data.rounds || []).map((round) => round.emoji || '⬛').join(''))}</p>
       <div>${rows}</div>
       <button class="btn solid block" id="again" type="button">Dive again</button>
-      <button class="btn block" id="share" type="button">Share</button>
+      <button class="btn block" id="share" type="button">Copy result</button>
       <button class="btn block" id="pass" type="button">Puffer pass</button>
+      <details><summary>Seven answers</summary>${rows}</details>
       <p class="tiny" id="shareNote"></p>
     </section>`);
     document.querySelector('#again').onclick = startDive;
@@ -258,7 +297,9 @@
   }
   function partyHome() {
     screen = 'party';
+    partySig = '';
     clearInterval(clock);
+    seaApi()?.setDepth(220, { smooth: true });
     if (socket) { socket.disconnect(); socket = null; }
     paint(`<section class="screen center">
       <p class="tag">multiplayer</p>
@@ -299,6 +340,14 @@
   }
   function renderParty() {
     if (!party) return;
+    const sig = [party.phase, party.code, party.prompt, party.yourTurn, party.countdown, party.winnerName, (party.used || []).join(','), party.players.map((player) => [player.id, player.hearts, player.turn, player.connected, player.alive].join(':')).join('|'), (party.log || []).at(-1) || ''].join('~');
+    seaApi()?.setDepth(partyDepth(party), { smooth: true });
+    if (sig === partySig && document.getElementById('form') || (sig === partySig && document.getElementById('wake'))) {
+      const puff = document.querySelector('.puffer');
+      if (puff) puff.style.setProperty('--p', party.pressure || 0);
+      return;
+    }
+    partySig = sig;
     screen = 'party-room';
     if (party.phase === 'lobby') {
       paint(`<section class="screen center">
