@@ -3,7 +3,7 @@
 // Camera math for the Fathom ocean. Depth bands match lib/krillion/engine.js zone().
 const PX_PER_METRE = 0.85;
 const MAX_METRES = 7200;
-const DROP_MS = { foam: 1000, clever: 1150, school: 1300, rare: 1550, deep: 1750, gem: 2000, miss: 700 };
+const DROP_MS = { foam: 2200, clever: 2600, school: 3000, rare: 3400, deep: 3700, gem: 4000, miss: 1400 };
 
 function zoneName(depth) {
   const metres = Number(depth) || 0;
@@ -18,6 +18,11 @@ function zoneName(depth) {
 function easeOutCubic(t) {
   const x = Math.min(1, Math.max(0, t));
   return 1 - (1 - x) ** 3;
+}
+
+function easeSettle(t) {
+  const x = Math.min(1, Math.max(0, t));
+  return 1 - (1 - x) ** 2;
 }
 
 function dropPlan(tierId, points) {
@@ -86,7 +91,7 @@ function creatureSvg(kind) {
 }
 
 const api = {
-  PX_PER_METRE, MAX_METRES, DROP_MS, TIER_STOPS, FACTS, zoneName, easeOutCubic, dropPlan, linesForDrop, cameraOffset, LIFE, creatureSvg,
+  PX_PER_METRE, MAX_METRES, DROP_MS, TIER_STOPS, FACTS, zoneName, easeOutCubic, easeSettle, dropPlan, linesForDrop, cameraOffset, LIFE, creatureSvg,
 };
 
 if (typeof module === 'object' && module.exports) module.exports = api;
@@ -234,7 +239,7 @@ function bootSea() {
   function frame(now) {
     if (anim) {
       const t = Math.min(1, (now - anim.start) / anim.ms);
-      const eased = easeOutCubic(t);
+      const eased = easeSettle(t);
       if (anim.bob) apply(anim.from, Math.sin(eased * Math.PI) * 26);
       else {
         shown = anim.from + (anim.to - anim.from) * eased;

@@ -80,7 +80,7 @@
     document.body.classList.add('on-surface');
     seaApi()?.setDepth(0);
     const letters = 'FATHOM'.split('').map((letter, i) => `<span style="animation-delay:${i * 70}ms">${letter}</span>`).join('');
-    paint(`<section class="screen surface-screen">
+    paint(`<section class="screen surface-screen pending">
       <div class="sky" aria-hidden="true">
         <svg class="boat" viewBox="0 0 120 48"><path fill="#8d5a32" d="M8 28h104l-10 14H18z"/><path stroke="#12324d" stroke-width="3" d="M34 28V8h3v20"/><path fill="#f4fbff" d="M37 10h28l-6 16H37z"/></svg>
         <svg class="mascot" viewBox="0 0 64 64"><circle cx="32" cy="30" r="18" fill="#d7e7f2" stroke="#12324d" stroke-width="3"/><circle cx="32" cy="30" r="10" fill="#16324a"/><circle cx="28" cy="28" r="2" fill="#e8f1ff"/><circle cx="36" cy="28" r="2" fill="#e8f1ff"/><path stroke="#12324d" stroke-width="3" d="M32 12v-6M24 48h16"/></svg>
@@ -94,6 +94,8 @@
       </div>
     </section>`);
     document.querySelector('#begin').onclick = startDive;
+    const beat = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700;
+    setTimeout(() => { if (screen === 'intro') document.querySelector('.surface-screen')?.classList.remove('pending'); }, beat);
   }
   async function startDive() {
     busy = true;
@@ -251,7 +253,7 @@
     const rounds = data.rounds || [];
     const chart = rounds.map((round) => `<i style="height:${Math.max(6, round.points || 0)}%;background:${TIER[round.tierId] || 'var(--miss)'}"></i>`).join('');
     const rows = rounds.map((round) => `<div class="log-row"><span>${esc(round.emoji || '⬛')}</span><b>${esc(round.prompt)}</b><span>${esc(round.answer || '—')} · ${round.points}</span></div>`).join('');
-    paint(`<section class="screen results">
+    paint(`<section class="screen results pending">
       <p class="zone-banner">${esc(data.zone || 'Surface')}</p>
       <div class="score-xl">${data.score}</div>
       <p>${metres(data.depth)} m down</p>
@@ -268,6 +270,8 @@
       <details><summary>Seven answers</summary>${rows}</details>
       <p class="tiny" id="shareNote"></p>
     </section>`);
+    const beat = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650;
+    setTimeout(() => { if (screen === 'results') document.querySelector('.results')?.classList.remove('pending'); }, beat);
     document.querySelector('#again').onclick = startDive;
     document.querySelector('#pass').onclick = () => partyHome();
     document.querySelector('#share').onclick = async () => {

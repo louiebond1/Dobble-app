@@ -20,8 +20,8 @@ test('rarer answers sink farther and longer, and a miss only bobs', () => {
   const gem = sea.dropPlan('gem', 100);
   const miss = sea.dropPlan('miss', 0);
   assert.deepEqual([foam.metres, clever.metres, school.metres, rare.metres, deep.metres, gem.metres], [100, 150, 300, 600, 850, 1000]);
-  assert.ok(foam.ms >= 1000 && foam.ms < clever.ms && clever.ms < school.ms && school.ms < rare.ms && rare.ms < deep.ms && deep.ms < gem.ms);
-  assert.ok(gem.ms <= 2000);
+  assert.ok(foam.ms >= 2000 && foam.ms < clever.ms && clever.ms < school.ms && school.ms < rare.ms && rare.ms < deep.ms && deep.ms < gem.ms);
+  assert.ok(gem.ms <= 4000);
   assert.equal(gem.metres / foam.metres, 10);
   assert.equal(miss.bob, true);
   assert.equal(miss.metres, 0);
