@@ -10,14 +10,7 @@ function fresh(){return {bag:[],round:0,total:[0,0],wins:[0,0],best:0,streak:0};
 const games=[fresh(),fresh()];
 function next(){
   const last=game.deck;
-  if(!game.bag.length){
-    game.bag=decks.slice();
-    for(let i=decks.length-1;i>0;i--){
-      const k=Math.floor(Math.random()*(i+1));
-      [game.bag[i],game.bag[k]]=[game.bag[k],game.bag[i]];
-    }
-    if(last===game.bag.at(-1)) game.bag.unshift(game.bag.pop());
-  }
+  if(!game.bag.length) game.bag=shuffledQuiz(decks,last);
   Object.assign(game,{deck:game.bag.pop(),round:game.round+1,plays:[],picks:[],seat:mode?game.round%2:0,phase:'type'});
   render();
 }
@@ -46,7 +39,7 @@ function frame(body,extra=''){
  RareSky.paint(tier,reveal,game.phase);
 }
 function card(w){
- return '<div class="pick t'+w.tier+'"><div class="small">'+labels[w.tier]+'</div><div class="row"><strong>'+esc(w.name)+'</strong><b>'+points[w.tier]+' pts</b></div></div>';
+ return '<div class="pick t'+w.tier+'"><div class="small">'+labels[w.tier]+'</div><div class="row"><strong>'+esc(w.name)+'</strong><b>'+points[w.tier]+' pts</b></div>'+(w.note?'<small>'+esc(w.note)+'</small>':'')+'</div>';
 }
 function finish(){
  const {picks,seat,plays}=game;
@@ -92,7 +85,7 @@ function guess(e){
  if(hit)return lock(hit);
  const close=words.find(w=>options(w).some(key=>near(typed,key)));
  RareSky.miss();
- msg.textContent='That’s outside this deck. Try another for free.';
+ msg.textContent='That’s outside the answer list. Try again for free.';
  if(close){
    const b=document.createElement('button');b.type='button';b.textContent='Did you mean '+close.name+'?';
    b.onclick=()=>lock(close);msg.append(b);
@@ -104,7 +97,7 @@ function result(){
  const winner=mode&&plays[0].value!==plays[1].value?names[Number(plays[1].value>plays[0].value)]:'';
  const title=mode?(winner?winner+' wins!':'A tie!'):plays[0].lost?'Risk missed':plays[0].value===100?'Treasure found!':'+'+plays[0].value+' points';
  const recap=plays.map((p,i)=>'<div class="row"><b>'+(mode?names[i]:'This turn')+'</b><b>+'+p.value+'</b></div>'+p.picks.map(card).join('')+(p.lost?'<p>The second answer needed a higher tier. No points this turn.</p>':'')).join('');
- const list=labels.map((label,i)=>{const pool=deck.words.filter(w=>w.tier===i).map(w=>esc(w.name));return pool.length?'<p><b>'+label+' · '+points[i]+'</b><br>'+pool.join(' · ')+'</p>':'';}).reverse().join('');
+ const list=labels.map((label,i)=>{const pool=deck.words.filter(w=>w.tier===i).map(w=>esc(w.name)+(w.note?' ('+esc(w.note)+')':''));return pool.length?'<p><b>'+label+' · '+points[i]+'</b><br>'+pool.join(' · ')+'</p>':'';}).reverse().join('');
  const missed=deck.words.filter(w=>w.tier===3&&!plays.some(p=>p.picks.includes(w)));
  frame('<div class="small">'+esc(deck.title)+'</div><h2>'+title+'</h2>'+recap+
   (mode?'<p>Rounds won · Louie '+wins[0]+' · Ariel '+wins[1]+'</p>':'')+
@@ -116,7 +109,7 @@ function result(){
 }
 function render(){
  const {deck,seat,phase,picks}=game;
- const who=mode?names[seat]+'’s turn':'Solo · Unlimited';
+ const who=(mode?names[seat]+' · ':'')+deck.topic;
  const heading='<div class="small">'+who+'</div><h2>'+esc(deck.title)+'</h2>';
  if(phase==='done')return result();
  if(phase==='pass'){
@@ -127,7 +120,7 @@ function render(){
   frame(heading+card(picks[0])+'<p>Bank your points or try for a higher tier. Beat it to keep both scores. Miss and this turn scores zero.</p><button id="bank" class="primary">Bank '+points[picks[0].tier]+' points</button><button id="risk" class="sub">Risk it · Go rarer</button>'+scale);
   $('#bank').onclick=finish;$('#risk').onclick=()=>{game.phase='type';render();$('#word').focus();};return;
  }
- frame(heading+(picks.length?card(picks[0])+'<p>Find a higher tier to keep both scores.</p>':'<p>Think of a rare answer · '+deck.words.length+' in this deck</p>')+
+ frame(heading+(picks.length?card(picks[0])+'<p>Find a higher tier to keep both scores.</p>':'<p>Find a rare answer · '+deck.words.length+' accepted</p>')+
  '<form><input id="word" aria-label="Answer" placeholder="Type your answer" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="80"><div role="status" id="message"></div><button class="primary">Check answer →</button></form>'+scale,
  '<div class="row"><small class="fine">Hand-rated rarity</small><button class="text" id="skip">'+(picks.length?'Forfeit turn':mode?'Pass this turn':'Skip & reveal')+' ›</button></div>');
  $('main form').onsubmit=guess;
@@ -135,8 +128,8 @@ function render(){
 }
 async function boot(){
  try{
-   const [groups,countries]=await Promise.all(['/api/jinx-deck','/api/countries'].map(async path=>(await fetch(path)).json()));
-   decks=makeDecks(groups,countries);
+   const countries=await (await fetch('/api/countries')).json();
+   decks=makeDecks(countries);
    change(0);
  }catch{
    $('main').innerHTML='<p class="fine">Connect once to load the decks.</p><button id="retry">Try again</button>';
