@@ -1,6 +1,6 @@
 // Bump this on any release that changes cached files, so old clients pick
 // up the new versions instead of serving stale ones forever.
-const CACHE_VERSION = 'v36-rare';
+const CACHE_VERSION = 'v37-starlight';
 const CACHE_NAME = `favethings-${CACHE_VERSION}`;
 
 // Precached at install: the app shell for pages that work without a live
@@ -29,6 +29,8 @@ const SHELL_URLS = [
   '/icon-512.png',
   '/socket.io/socket.io.js',
   '/rare.html',
+  '/rare.css',
+  '/rare-sky.js',
   '/rare.js',
   '/rare-decks.js',
   '/jinx.html',

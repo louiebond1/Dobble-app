@@ -3,66 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#191230">
+<meta name="theme-color" content="#090d21">
 <title>Rare Finds · A + L</title>
-<style>
-*{box-sizing:border-box}
-:root{--ink:#1b1432;--lime:#dbfc81;--muted:#b9afcf;--purple:#c4abff}
-body{margin:0;background:#191230;color:#fffbf6;font:16px/1.45 system-ui,sans-serif}
-.wrap{max-width:490px;padding:calc(14px + env(safe-area-inset-top)) 17px calc(30px + env(safe-area-inset-bottom));margin:auto}
-header,.row,.stats,.bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
-a,button{color:inherit;text-decoration:none;cursor:pointer;font-weight:750;touch-action:manipulation}
-button,input,select{font:inherit;border:0;border-radius:15px;padding:14px;width:100%;min-width:0}
-button{background:#3d305e;font-weight:800}
-header a,header button,.text{background:none;font-size:14px;padding:10px 0;width:auto;color:#ded3f6}
-header b{letter-spacing:3px;font-size:12px}
-h1,h2,h3,p{margin:0}h1{font:italic bold clamp(40px,11vw,56px)/1 Georgia,serif;letter-spacing:-.065em}
-.logo{display:flex;align-items:center;gap:13px;margin:18px 0 22px;justify-content:center}
-.logo svg{width:62px}
-nav{padding:4px;background:#2a2045;border-radius:16px;display:flex}
-nav button{font-size:14px;background:transparent;padding:10px;border-radius:12px;color:#d4c8ea}
-nav [aria-pressed=true]{background:var(--purple);color:var(--ink)}
-.stats{margin:15px 2px;font-weight:750;font-variant-numeric:tabular-nums;font-size:14px}
-.stats b{color:var(--lime);margin-left:4px}
-.card,dialog{border:0;background:#fffaf1;color:var(--ink);border-radius:26px;padding:22px 19px}
-.card{box-shadow:0 5px #bca0ef}
-.small{font-size:11px;text-transform:uppercase;letter-spacing:1.6px;font-weight:850}
-h2{font-size:clamp(26px,7vw,35px);letter-spacing:-.045em;line-height:1.1;margin:10px 0 14px;text-wrap:balance}
-p{font-size:14px;color:#645a72;margin:8px 0 12px}
-input,select{background:#fff;border:2px solid #d7cee2;color:var(--ink)}
-input{font-size:18px;padding:15px}
-:focus-visible{outline:3px solid #9164db;outline-offset:2px}
-.primary{background:var(--lime);color:var(--ink);margin-top:12px;border:2px solid var(--ink);box-shadow:0 3px var(--ink)}
-.sub{margin-top:12px;color:white;background:var(--ink)}
-#message{color:#852b50;font-size:14px;font-weight:650}
-#message:not(:empty){margin-top:10px}
-.text{color:var(--muted)}
-.bar{gap:5px;margin:17px 0 0}
-.bar span{flex:1;font-size:12px;text-align:center;color:var(--ink);font-weight:800;padding:7px 1px;border-radius:8px}
-.t0{background:#e5dfef}.t1{background:#acdeed}.t2{background:#cfbaff}.t3{background:#d9fa81}
-.pick{padding:13px 14px;border-radius:16px;margin:10px 0;overflow-wrap:anywhere}
-.pick strong{font-size:21px;letter-spacing:-.03em}.pick b{font-size:21px;white-space:nowrap}
-small{font-size:12px}.fine{text-align:center;color:var(--muted);font-size:13px}
-details{font-size:14px;margin-top:17px}summary{font-weight:750;cursor:pointer}
-dialog{max-width:min(430px,92vw)}dialog::backdrop{background:#100b22ca}
-details p{line-height:1.6}
-#message button{background:#f1e7fe;color:var(--ink);margin-top:6px}
-@media(prefers-reduced-motion:no-preference){.pick{animation:rise .23s ease-out}@keyframes rise{from{transform:translateY(6px);opacity:.45}}}
-</style>
+<link rel="stylesheet" href="/rare.css">
 </head>
 <body>
 <div class="wrap">
-<header><a href="/">‹ All games</a><b>A + L</b><button id="rules">How to play</button></header>
-<div class="logo">
-<svg viewBox="0 0 92 80" aria-hidden="true"><g transform="rotate(-12 45 40)" stroke="#191230" stroke-width="2.3" stroke-linejoin="round">
-<path d="M6 30 25 8H64L84 30 45 74Z" fill="#c6adff"/>
-<path d="M6 30H84L64 8H25Z" fill="#eee6ff"/><path d="M25 8 28 30 45 74 62 30 64 8 45 9 28 30H62L45 9" fill="#a881f9"/>
-<path d="M45 9 28 30H62Z" fill="#fff"/></g>
-<path d="M74 0Q75 16 91 18Q75 20 74 37Q72 20 56 18Q72 16 74 0M13 47Q15 57 24 58Q15 60 13 70Q11 60 2 58Q11 56 13 47" fill="#dbfc81"/></svg>
-<h1>Rare Finds</h1></div>
+<header><a href="/">‹ All games</a>
+<button id="sound" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path class="on" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg><span>Sound off</span></button>
+<button id="rules">How to play</button></header>
+<h1>Rare <span>Finds</span></h1>
 <nav><button id="solo" aria-pressed="true">Solo</button><button id="duo" aria-pressed="false">Louie vs Ariel</button></nav>
+<div id="scores"></div><div class="sky"><canvas aria-hidden="true"></canvas></div>
 <main aria-live="polite">Loading cards…</main>
 </div>
 <dialog><h2>How to play</h2><p>Think of a less obvious answer. Type it to see its value. You can bank those points or risk them on a second answer.</p><p>Find a higher tier and you keep both scores. Tie or go lower and you lose the points for that turn. A top-tier answer banks automatically.</p><p>Playing together? Take turns on one phone with the same prompt. Your picks stay hidden until both finish. Highest score wins the round.</p><p>The decks use hand-rated difficulty and a fixed answer list. Some valid answers may be missing. Unlisted guesses cost nothing. No timer or round limit.</p><form method="dialog"><button class="primary">Got it</button></form></dialog>
-<script src="/rare-decks.js"></script><script src="/rare.js"></script>
+<script src="/rare-decks.js"></script><script src="/rare-sky.js"></script><script src="/rare.js"></script>
 </body></html>

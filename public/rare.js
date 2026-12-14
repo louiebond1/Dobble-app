@@ -4,7 +4,7 @@ const labels=['Familiar','Unusual','Rare','Treasure'], points=[10,25,50,100];
 const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]/g,'');
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const names=['Louie','Ariel'];
-const scale='<div class="bar">'+labels.map((label,i)=>'<span class="t'+i+'">'+label+'<br>'+points[i]+'</span>').join('')+'</div>';
+const scale='<div class="bar">'+labels.map((label,i)=>'<span class="t'+i+'">'+label+'<b>'+points[i]+'</b></span>').join('')+'</div>';
 let decks,mode=0,game;
 function fresh(){return {bag:[],round:0,total:[0,0],wins:[0,0],best:0,streak:0};}
 const games=[fresh(),fresh()];
@@ -36,8 +36,14 @@ function score(){
   return '<div class="stats"><span>'+stats[0]+'</span><span>Round '+game.round+'</span><span>'+stats[1]+'</span></div>';
 }
 function frame(body,extra=''){
-  $('main').innerHTML=score()+'<section class="card">'+body+'</section>'+extra;
+  document.body.dataset.phase=game.phase;
+ $('#scores').innerHTML=score();
+ $('main').innerHTML='<section class="card">'+body+'</section>'+extra;
   window.scrollTo(0,0);
+ const reveal=game.phase==='offer'||game.phase==='done';
+ const picks=game.phase==='done'?game.plays.filter(p=>p.value>0).flatMap(p=>p.picks):game.picks;
+ const tier=picks.length?Math.max(...picks.map(w=>w.tier)):-1;
+ RareSky.paint(tier,reveal,game.phase);
 }
 function card(w){
  return '<div class="pick t'+w.tier+'"><div class="small">'+labels[w.tier]+'</div><div class="row"><strong>'+esc(w.name)+'</strong><b>'+points[w.tier]+' pts</b></div></div>';
@@ -85,6 +91,7 @@ function guess(e){
    words.find(w=>typed.length>3&&options(w).some(key=>key+'s'===typed||key===typed+'s'));
  if(hit)return lock(hit);
  const close=words.find(w=>options(w).some(key=>near(typed,key)));
+ RareSky.miss();
  msg.textContent='That’s outside this deck. Try another for free.';
  if(close){
    const b=document.createElement('button');b.type='button';b.textContent='Did you mean '+close.name+'?';
@@ -120,7 +127,7 @@ function render(){
   frame(heading+card(picks[0])+'<p>Bank your points or try for a higher tier. Beat it to keep both scores. Miss and this turn scores zero.</p><button id="bank" class="primary">Bank '+points[picks[0].tier]+' points</button><button id="risk" class="sub">Risk it · Go rarer</button>'+scale);
   $('#bank').onclick=finish;$('#risk').onclick=()=>{game.phase='type';render();$('#word').focus();};return;
  }
- frame(heading+(picks.length?card(picks[0])+'<p>Find a higher tier to keep both scores.</p>':'<p>Find the least obvious answer you can. '+deck.words.length+' cards in this deck.</p>')+
+ frame(heading+(picks.length?card(picks[0])+'<p>Find a higher tier to keep both scores.</p>':'<p>Think of a rare answer · '+deck.words.length+' in this deck</p>')+
  '<form><input id="word" aria-label="Answer" placeholder="Type your answer" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="80"><div role="status" id="message"></div><button class="primary">Check answer →</button></form>'+scale,
  '<div class="row"><small class="fine">Hand-rated rarity</small><button class="text" id="skip">'+(picks.length?'Forfeit turn':mode?'Pass this turn':'Skip & reveal')+' ›</button></div>');
  $('main form').onsubmit=guess;
