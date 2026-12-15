@@ -58,16 +58,33 @@
       osc.stop(ctx.currentTime + ms / 1000);
     } catch { /* sound is optional */ }
   }
+  const API_TIMEOUT = 8000;
   async function api(path, body) {
-    let res;
+    // Bound every request so a hung fetch (or a stalled body read) can never
+    // leave the dive frozen. The abort also tears down res.json() below.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), API_TIMEOUT);
     try {
-      res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
-    } catch {
+      const res = await fetch(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body || {}),
+        signal: controller.signal,
+      });
+      const data = await res.json().catch((err) => { if (controller.signal.aborted) throw err; return {}; });
+      if (!res.ok) {
+        const err = new Error(data.error || 'The surface is out of reach.');
+        err.surfaced = true; // a real server reply, keep its message
+        throw err;
+      }
+      return data;
+    } catch (err) {
+      if (controller.signal.aborted) throw new Error('That took too long. Start a new dive and try again.');
+      if (err && err.surfaced) throw err;
       throw new Error('Lost the signal. Start a new dive when you are back.');
+    } finally {
+      clearTimeout(timer);
     }
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'The surface is out of reach.');
-    return data;
   }
   function paint(html) {
     app.innerHTML = html;
@@ -189,7 +206,19 @@
       ring.style.strokeDashoffset = String(circ * (1 - left / 25000));
       time.textContent = `${Math.ceil(left / 1000)}`;
       timer.classList.toggle('low', left <= 8000);
-      if (left <= 0) { clearInterval(clock); sink(input.value); }
+      if (left > 0) return;
+      clearInterval(clock);
+      if (!busy) { sink(input.value); return; }
+      // A submit is already in flight. api() bounds it, so it will resolve to a
+      // result or the trouble screen on its own; show feedback meanwhile and set
+      // a backstop so the round can never sit frozen at 0 for any other reason.
+      note.textContent = "Time's up — surfacing…";
+      const watchIndex = dive.index;
+      setTimeout(() => {
+        if (screen === 'round' && busy && dive.index === watchIndex) {
+          trouble('That took too long. Start a new dive and try again.');
+        }
+      }, API_TIMEOUT + 1500);
     };
     tick();
     clock = setInterval(tick, 100);
