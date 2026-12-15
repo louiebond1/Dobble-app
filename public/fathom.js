@@ -58,14 +58,52 @@
       osc.stop(ctx.currentTime + ms / 1000);
     } catch { /* sound is optional */ }
   }
+  const API_TIMEOUT = 8000;
   async function api(path, body) {
-    const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'The surface is out of reach.');
-    return data;
+    // Bound every request so a hung fetch (or a stalled body read) can never
+    // leave the dive frozen. The abort also tears down res.json() below.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), API_TIMEOUT);
+    try {
+      const res = await fetch(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body || {}),
+        signal: controller.signal,
+      });
+      const data = await res.json().catch((err) => { if (controller.signal.aborted) throw err; return {}; });
+      if (!res.ok) {
+        const err = new Error(data.error || 'The surface is out of reach.');
+        err.surfaced = true; // a real server reply, keep its message
+        throw err;
+      }
+      return data;
+    } catch (err) {
+      if (controller.signal.aborted) throw new Error('That took too long. Start a new dive and try again.');
+      if (err && err.surfaced) throw err;
+      throw new Error('Lost the signal. Start a new dive when you are back.');
+    } finally {
+      clearTimeout(timer);
+    }
   }
   function paint(html) {
     app.innerHTML = html;
+  }
+  // A clear dead-end screen for anything that ends a dive early: a lost session
+  // ("That dive has gone."), a dropped signal, or a server hiccup. It always
+  // offers a fresh dive, so the DIVE button can never leave the player stuck.
+  function trouble(message) {
+    screen = 'trouble';
+    clearInterval(clock);
+    busy = false;
+    document.body.classList.remove('on-surface');
+    paint(`<section class="screen center">
+      <p class="note" role="alert">${esc(message || 'Something went wrong down there.')}</p>
+      <button class="btn solid" id="newdive" type="button">Start a new dive</button>
+      <button class="btn" id="surface" type="button">Back to the surface</button>
+    </section>`);
+    document.querySelector('#newdive').onclick = startDive;
+    document.querySelector('#surface').onclick = intro;
   }
   function boot() {
     screen = 'boot';
@@ -168,7 +206,19 @@
       ring.style.strokeDashoffset = String(circ * (1 - left / 25000));
       time.textContent = `${Math.ceil(left / 1000)}`;
       timer.classList.toggle('low', left <= 8000);
-      if (left <= 0) { clearInterval(clock); sink(input.value); }
+      if (left > 0) return;
+      clearInterval(clock);
+      if (!busy) { sink(input.value); return; }
+      // A submit is already in flight. api() bounds it, so it will resolve to a
+      // result or the trouble screen on its own; show feedback meanwhile and set
+      // a backstop so the round can never sit frozen at 0 for any other reason.
+      note.textContent = "Time's up — surfacing…";
+      const watchIndex = dive.index;
+      setTimeout(() => {
+        if (screen === 'round' && busy && dive.index === watchIndex) {
+          trouble('That took too long. Start a new dive and try again.');
+        }
+      }, API_TIMEOUT + 1500);
     };
     tick();
     clock = setInterval(tick, 100);
@@ -183,7 +233,7 @@
       try {
         const beat = await api('/api/fathom/answer', { diveId: dive.diveId, text });
         if (beat.accepted === false && !beat.missed) {
-          note.innerHTML = `Not on the list, try again${beat.correction ? ` <button type="button" id="fix">Use ${esc(beat.correction)}</button>` : ''}`;
+          note.innerHTML = `${esc(beat.reason || 'Not on the list — try another.')}${beat.correction ? ` <button type="button" id="fix">Use ${esc(beat.correction)}</button>` : ''}`;
           input.classList.remove('shake');
           void input.offsetWidth;
           input.classList.add('shake');
@@ -201,9 +251,7 @@
         beep(beat.missed ? 140 : 520, 120);
         plunge(beat);
       } catch (err) {
-        note.textContent = err.message;
-        document.querySelector('#go').disabled = false;
-        busy = false;
+        trouble(err.message);
       }
     }
     async function miss() {
@@ -213,8 +261,7 @@
         dive.depth = beat.depth ?? dive.depth;
         plunge(beat.missed ? beat : { missed: true, tier: 'Miss', tierId: 'miss', points: 0, answer: null, prompt: dive.prompt, common: beat.common, trench: beat.trench, score: dive.score, depth: dive.depth });
       } catch (err) {
-        note.textContent = err.message;
-        busy = false;
+        trouble(err.message);
       }
     }
   }
@@ -256,9 +303,7 @@
       busy = false;
       showRound();
     } catch (err) {
-      paint(`<section class="screen center"><p>${esc(err.message)}</p><button class="btn" id="retry" type="button">Back</button></section>`);
-      document.querySelector('#retry').onclick = intro;
-      busy = false;
+      trouble(err.message);
     }
   }
   function results(data) {
