@@ -69,8 +69,8 @@ test('the bank is large, closed, and fair on day one', () => {
 
 test('plays on the volume can pull a gem out of the trench', () => {
   const gem = fruit.answers.find((answer) => answer.weight === Math.min(...fruit.answers.map((item) => item.weight)));
-  assert.equal(engine.judge(fruit, gem.name, { fruit: { [gem.key]: 2 } }).points, 100);
-  const popular = engine.judge(fruit, gem.name, { fruit: { [gem.key]: 8000 } });
+  assert.equal(engine.judge(fruit, gem.name, { fruit: { [gem.key]: 2 }, players: { fruit: 25 } }).points, 100);
+  const popular = engine.judge(fruit, gem.name, { fruit: { [gem.key]: 8000 }, players: { fruit: 25 } });
   assert.equal(popular.points, 10);
   assert.equal(popular.tier, 'Foam');
 });

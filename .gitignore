@@ -10,3 +10,4 @@ shots/
 data/draft2/
 .env
 .env.*
+lib/krillion/wordnet.json.gz

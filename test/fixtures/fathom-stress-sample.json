@@ -1,0 +1,2115 @@
+{
+ "dessert": {
+  "v": [
+   "flan",
+   "flann",
+   "sticky toffee pudding",
+   "tiramisu",
+   "tiramisu cake",
+   "eton mess",
+   "trifle",
+   "apple crumble",
+   "creme brulee",
+   "chocolate mousse",
+   "banoffee pie",
+   "jelly and ice cream"
+  ],
+  "w": [
+   "mouse",
+   "mustard",
+   "macaroni",
+   "laptop"
+  ]
+ },
+ "fruit": {
+  "v": [
+   "banana",
+   "bannana",
+   "strawberries",
+   "satsuma",
+   "tangerine",
+   "kiwi fruit",
+   "passion fruit",
+   "dragonfruit",
+   "pineapple",
+   "pinapple",
+   "blueberries",
+   "pomegranate"
+  ],
+  "w": [
+   "pearl",
+   "carrot",
+   "potato"
+  ]
+ },
+ "vegetable": {
+  "v": [
+   "carrots",
+   "courgette",
+   "zucchini",
+   "aubergine",
+   "eggplant",
+   "sweet potato",
+   "spring onions",
+   "butternut squash",
+   "mangetout",
+   "beetroot",
+   "beets",
+   "brocolli"
+  ],
+  "w": [
+   "parrot",
+   "banana",
+   "chicken"
+  ]
+ },
+ "cheese": {
+  "v": [
+   "cheddar",
+   "brie",
+   "stilton",
+   "mozzarella",
+   "cream cheese",
+   "red leicester",
+   "halloumi",
+   "parmesan",
+   "cheese strings",
+   "babybel",
+   "goats cheese",
+   "camembert"
+  ],
+  "w": [
+   "bread",
+   "milkshake"
+  ]
+ },
+ "tree": {
+  "v": [
+   "oak",
+   "oak tree",
+   "blossom",
+   "cherry blossom",
+   "christmas tree",
+   "xmas tree",
+   "pine tree",
+   "baobab",
+   "monkey puzzle",
+   "willow",
+   "apple tree",
+   "palm tree"
+  ],
+  "w": [
+   "carrot",
+   "flower",
+   "grass"
+  ]
+ },
+ "flower": {
+  "v": [
+   "rose",
+   "roses",
+   "tulip",
+   "daffodil",
+   "sunflower",
+   "daisy",
+   "bluebell",
+   "forget me not",
+   "lily of the valley",
+   "sun flower",
+   "dandilion",
+   "orchid"
+  ],
+  "w": [
+   "oak",
+   "dog"
+  ]
+ },
+ "bird": {
+  "v": [
+   "robin",
+   "sparrow",
+   "eagle",
+   "owl",
+   "penguin",
+   "pengin",
+   "blue tit",
+   "kingfisher",
+   "seagull",
+   "gull",
+   "woodpecker",
+   "blackbird"
+  ],
+  "w": [
+   "carrot",
+   "cat",
+   "fish"
+  ]
+ },
+ "fish": {
+  "v": [
+   "salmon",
+   "cod",
+   "tuna",
+   "goldfish",
+   "shark",
+   "haddock",
+   "sea bass",
+   "puffer fish",
+   "swordfish",
+   "eel",
+   "clown fish",
+   "trout"
+  ],
+  "w": [
+   "whale",
+   "dog",
+   "bird"
+  ]
+ },
+ "mammal": {
+  "v": [
+   "dog",
+   "cat",
+   "elephant",
+   "elefant",
+   "lion",
+   "horse",
+   "hedgehog",
+   "squirrel",
+   "giraffe",
+   "girrafe",
+   "hippo",
+   "kangaroo"
+  ],
+  "w": [
+   "eagle",
+   "salmon",
+   "oak"
+  ]
+ },
+ "insect": {
+  "v": [
+   "ant",
+   "ants",
+   "bee",
+   "butterfly",
+   "fly",
+   "wasp",
+   "ladybird",
+   "ladybug",
+   "dragonfly",
+   "caterpillar",
+   "hornet",
+   "mosquito"
+  ],
+  "w": [
+   "spider",
+   "dog",
+   "bird"
+  ]
+ },
+ "dog": {
+  "v": [
+   "labrador",
+   "lab",
+   "poodle",
+   "corgi",
+   "beagle",
+   "husky",
+   "jack russell",
+   "staffie",
+   "alsatian",
+   "german shepherd",
+   "cockapoo",
+   "golden retriever"
+  ],
+  "w": [
+   "siamese",
+   "cat",
+   "horse"
+  ]
+ },
+ "cat-breed": {
+  "v": [
+   "siamese",
+   "persian",
+   "maine coon",
+   "ragdoll",
+   "sphynx",
+   "bengal",
+   "tabby",
+   "british blue",
+   "ginger",
+   "russian blue",
+   "scottish fold",
+   "moggy"
+  ],
+  "w": [
+   "labrador",
+   "dog"
+  ]
+ },
+ "dinosaur": {
+  "v": [
+   "t rex",
+   "t-rex",
+   "tyrannosaurus rex",
+   "triceratops",
+   "stegosaurus",
+   "velociraptor",
+   "diplodocus",
+   "pterodactyl",
+   "raptor",
+   "brontosaurus",
+   "ankylosaurus",
+   "spinosaurus"
+  ],
+  "w": [
+   "elephant",
+   "lion"
+  ]
+ },
+ "reptile": {
+  "v": [
+   "snake",
+   "lizard",
+   "crocodile",
+   "turtle",
+   "tortoise",
+   "gecko",
+   "iguana",
+   "chameleon",
+   "alligator",
+   "bearded dragon",
+   "komodo dragon",
+   "terrapin"
+  ],
+  "w": [
+   "frog",
+   "dog",
+   "bird"
+  ]
+ },
+ "farm": {
+  "v": [
+   "cow",
+   "cows",
+   "chicken",
+   "pig",
+   "sheep",
+   "horse",
+   "goat",
+   "duck",
+   "donkey",
+   "rooster",
+   "lamb",
+   "turkey"
+  ],
+  "w": [
+   "lion",
+   "tiger",
+   "elephant"
+  ]
+ },
+ "snake": {
+  "v": [
+   "cobra",
+   "python",
+   "viper",
+   "rattlesnake",
+   "rattler",
+   "boa constrictor",
+   "anaconda",
+   "black mamba",
+   "adder",
+   "grass snake",
+   "king cobra",
+   "garter snake"
+  ],
+  "w": [
+   "lizard",
+   "frog",
+   "worm"
+  ]
+ },
+ "horse": {
+  "v": [
+   "thoroughbred",
+   "arabian",
+   "shire",
+   "shetland pony",
+   "mustang",
+   "clydesdale",
+   "appaloosa",
+   "friesian",
+   "welsh pony",
+   "palomino",
+   "donkey",
+   "lipizzaner"
+  ],
+  "w": [
+   "cow",
+   "dog",
+   "zebra"
+  ]
+ },
+ "shark": {
+  "v": [
+   "great white",
+   "hammerhead",
+   "tiger shark",
+   "whale shark",
+   "bull shark",
+   "mako",
+   "basking shark",
+   "nurse shark",
+   "megalodon",
+   "goblin shark",
+   "great white shark",
+   "reef shark"
+  ],
+  "w": [
+   "dolphin",
+   "whale",
+   "tuna"
+  ]
+ },
+ "whale": {
+  "v": [
+   "blue whale",
+   "humpback",
+   "orca",
+   "killer whale",
+   "sperm whale",
+   "beluga",
+   "narwhal",
+   "minke",
+   "grey whale",
+   "pilot whale",
+   "humpback whale",
+   "right whale"
+  ],
+  "w": [
+   "shark",
+   "dolphin fish",
+   "seal"
+  ]
+ },
+ "amphibian": {
+  "v": [
+   "frog",
+   "frogs",
+   "toad",
+   "salamander",
+   "newt",
+   "axolotl",
+   "tree frog",
+   "bullfrog",
+   "tadpole",
+   "poison dart frog",
+   "cane toad",
+   "fire salamander"
+  ],
+  "w": [
+   "lizard",
+   "snake",
+   "fish"
+  ]
+ },
+ "country": {
+  "v": [
+   "france",
+   "uk",
+   "usa",
+   "america",
+   "spain",
+   "japan",
+   "wales",
+   "scotland",
+   "england",
+   "great britain",
+   "holland",
+   "south korea"
+  ],
+  "w": [
+   "hungry",
+   "london",
+   "paris"
+  ]
+ },
+ "city": {
+  "v": [
+   "london",
+   "paris",
+   "new york",
+   "nyc",
+   "tokyo",
+   "manchester",
+   "edinburgh",
+   "glasgow",
+   "birmingham",
+   "liverpool",
+   "new york city",
+   "dublin"
+  ],
+  "w": [
+   "france",
+   "england",
+   "spain"
+  ]
+ },
+ "river": {
+  "v": [
+   "nile",
+   "amazon",
+   "thames",
+   "river thames",
+   "seine",
+   "danube",
+   "severn",
+   "avon",
+   "mississippi river",
+   "trent",
+   "amazon river",
+   "clyde"
+  ],
+  "w": [
+   "london",
+   "mountain",
+   "lake"
+  ]
+ },
+ "mountain": {
+  "v": [
+   "everest",
+   "mount everest",
+   "mt everest",
+   "k2",
+   "kilimanjaro",
+   "mont blanc",
+   "ben nevis",
+   "snowdon",
+   "yr wyddfa",
+   "table mountain",
+   "fuji",
+   "mount fuji"
+  ],
+  "w": [
+   "thames",
+   "london"
+  ]
+ },
+ "island": {
+  "v": [
+   "hawaii",
+   "madagascar",
+   "iceland",
+   "sicily",
+   "bali",
+   "isle of wight",
+   "jersey",
+   "skye",
+   "isle of skye",
+   "tenerife",
+   "majorca",
+   "mallorca"
+  ],
+  "w": [
+   "london",
+   "france"
+  ]
+ },
+ "lake": {
+  "v": [
+   "loch ness",
+   "lake como",
+   "lake garda",
+   "windermere",
+   "lake windermere",
+   "baikal",
+   "loch lomond",
+   "lake michigan",
+   "lake geneva",
+   "titicaca",
+   "ullswater",
+   "great lakes"
+  ],
+  "w": [
+   "thames",
+   "sea"
+  ]
+ },
+ "us-state": {
+  "v": [
+   "california",
+   "texas",
+   "florida",
+   "new york",
+   "hawaii",
+   "alaska",
+   "ohio",
+   "new mexico",
+   "north carolina",
+   "rhode island",
+   "arizona",
+   "nevada"
+  ],
+  "w": [
+   "london",
+   "canada",
+   "mexico"
+  ]
+ },
+ "europe": {
+  "v": [
+   "france",
+   "spain",
+   "italy",
+   "germany",
+   "greece",
+   "portugal",
+   "ireland",
+   "holland",
+   "netherlands",
+   "uk",
+   "scotland",
+   "poland"
+  ],
+  "w": [
+   "america",
+   "japan",
+   "brazil"
+  ]
+ },
+ "fun-capitals": {
+  "v": [
+   "london",
+   "paris",
+   "madrid",
+   "rome",
+   "berlin",
+   "washington dc",
+   "washington",
+   "tokyo",
+   "dublin",
+   "edinburgh",
+   "lisbon",
+   "canberra"
+  ],
+  "w": [
+   "france",
+   "spain"
+  ]
+ },
+ "language": {
+  "v": [
+   "english",
+   "french",
+   "spanish",
+   "german",
+   "mandarin",
+   "chinese",
+   "welsh",
+   "gaelic",
+   "polish",
+   "sign language",
+   "british sign language",
+   "portuguese"
+  ],
+  "w": [
+   "france",
+   "london",
+   "python"
+  ]
+ },
+ "instrument": {
+  "v": [
+   "piano",
+   "guitar",
+   "drums",
+   "violin",
+   "flute",
+   "saxophone",
+   "sax",
+   "ukulele",
+   "bagpipes",
+   "recorder",
+   "xylophone",
+   "keyboard"
+  ],
+  "w": [
+   "football",
+   "song"
+  ]
+ },
+ "sport": {
+  "v": [
+   "football",
+   "soccer",
+   "tennis",
+   "rugby",
+   "cricket",
+   "swimming",
+   "netball",
+   "hockey",
+   "squash",
+   "gymnastics",
+   "table tennis",
+   "ping pong"
+  ],
+  "w": [
+   "chess",
+   "piano",
+   "monopoly"
+  ]
+ },
+ "board": {
+  "v": [
+   "monopoly",
+   "chess",
+   "scrabble",
+   "cluedo",
+   "clue",
+   "jenga",
+   "ludo",
+   "snakes and ladders",
+   "connect 4",
+   "draughts",
+   "checkers",
+   "trivial pursuit"
+  ],
+  "w": [
+   "poker",
+   "football",
+   "uno cards"
+  ]
+ },
+ "job": {
+  "v": [
+   "teacher",
+   "doctor",
+   "nurse",
+   "chef",
+   "builder",
+   "postman",
+   "fireman",
+   "firefighter",
+   "policeman",
+   "lorry driver",
+   "hairdresser",
+   "vet"
+  ],
+  "w": [
+   "dog",
+   "school",
+   "hammer"
+  ]
+ },
+ "element": {
+  "v": [
+   "oxygen",
+   "gold",
+   "iron",
+   "carbon",
+   "hydrogen",
+   "helium",
+   "silver",
+   "aluminium",
+   "aluminum",
+   "sulfur",
+   "sulphur",
+   "mercury"
+  ],
+  "w": [
+   "water",
+   "salt",
+   "air"
+  ]
+ },
+ "gem": {
+  "v": [
+   "diamond",
+   "ruby",
+   "emerald",
+   "sapphire",
+   "pearl",
+   "amethyst",
+   "opal",
+   "topaz",
+   "jade",
+   "turquoise",
+   "garnet",
+   "quartz"
+  ],
+  "w": [
+   "gold",
+   "silver",
+   "iron"
+  ]
+ },
+ "currency": {
+  "v": [
+   "pound",
+   "dollar",
+   "euro",
+   "yen",
+   "rupee",
+   "franc",
+   "peso",
+   "dollars",
+   "pounds",
+   "bitcoin",
+   "rand",
+   "dirham"
+  ],
+  "w": [
+   "gold",
+   "bank",
+   "money tree"
+  ]
+ },
+ "pasta": {
+  "v": [
+   "spaghetti",
+   "penne",
+   "fusilli",
+   "macaroni",
+   "lasagne",
+   "lasagna",
+   "tagliatelle",
+   "ravioli",
+   "farfalle",
+   "linguine",
+   "tortellini",
+   "pasta"
+  ],
+  "w": [
+   "rice",
+   "bread",
+   "potato"
+  ]
+ },
+ "bread": {
+  "v": [
+   "white bread",
+   "sourdough",
+   "baguette",
+   "pitta",
+   "pita",
+   "naan",
+   "ciabatta",
+   "bagel",
+   "wholemeal",
+   "toast",
+   "chapati",
+   "bread roll"
+  ],
+  "w": [
+   "cake",
+   "rice",
+   "cheese"
+  ]
+ },
+ "cake": {
+  "v": [
+   "chocolate cake",
+   "victoria sponge",
+   "carrot cake",
+   "cheesecake",
+   "birthday cake",
+   "lemon drizzle",
+   "red velvet",
+   "fruit cake",
+   "brownie",
+   "fairy cakes",
+   "cupcakes",
+   "coffee cake"
+  ],
+  "w": [
+   "bread",
+   "pizza",
+   "soup"
+  ]
+ },
+ "candy": {
+  "v": [
+   "chocolate",
+   "toffee",
+   "lollipop",
+   "gummy bear",
+   "marshmallow",
+   "haribo",
+   "jelly babies",
+   "wine gums",
+   "percy pig",
+   "candy",
+   "sweets",
+   "liquorice"
+  ],
+  "w": [
+   "cake",
+   "bread",
+   "apple"
+  ]
+ },
+ "soup": {
+  "v": [
+   "tomato soup",
+   "chicken soup",
+   "minestrone",
+   "leek and potato",
+   "mushroom soup",
+   "chowder",
+   "ramen",
+   "pho",
+   "carrot and coriander",
+   "french onion soup",
+   "vegetable soup",
+   "chicken noodle soup"
+  ],
+  "w": [
+   "salad",
+   "bread",
+   "cake"
+  ]
+ },
+ "spice": {
+  "v": [
+   "salt",
+   "pepper",
+   "black pepper",
+   "basil",
+   "cinnamon",
+   "ginger",
+   "oregano",
+   "thyme",
+   "paprika",
+   "cumin",
+   "garlic",
+   "chilli powder"
+  ],
+  "w": [
+   "rice",
+   "flour",
+   "water"
+  ]
+ },
+ "cocktail": {
+  "v": [
+   "mojito",
+   "martini",
+   "margarita",
+   "pina colada",
+   "aperol spritz",
+   "pornstar martini",
+   "gin and tonic",
+   "espresso martini",
+   "sex on the beach",
+   "tequila sunrise",
+   "cosmopolitan",
+   "moscow mule"
+  ],
+  "w": [
+   "tea",
+   "milk",
+   "water"
+  ]
+ },
+ "beer": {
+  "v": [
+   "lager",
+   "ale",
+   "stout",
+   "ipa",
+   "bitter",
+   "pilsner",
+   "guinness",
+   "pale ale",
+   "cider",
+   "wheat beer",
+   "craft beer",
+   "real ale"
+  ],
+  "w": [
+   "wine",
+   "milk",
+   "tea"
+  ]
+ },
+ "soft-drink": {
+  "v": [
+   "coke",
+   "coca cola",
+   "pepsi",
+   "lemonade",
+   "fanta",
+   "sprite",
+   "dr pepper",
+   "irn bru",
+   "7up",
+   "coca-cola",
+   "lucozade",
+   "ribena"
+  ],
+  "w": [
+   "milk",
+   "tea",
+   "water"
+  ]
+ },
+ "aircraft": {
+  "v": [
+   "plane",
+   "aeroplane",
+   "airplane",
+   "helicopter",
+   "jet",
+   "hot air balloon",
+   "drone",
+   "glider",
+   "jumbo jet",
+   "fighter jet",
+   "rocket",
+   "biplane"
+  ],
+  "w": [
+   "boat",
+   "car",
+   "train"
+  ]
+ },
+ "ship": {
+  "v": [
+   "yacht",
+   "ferry",
+   "submarine",
+   "cruise ship",
+   "canoe",
+   "kayak",
+   "speedboat",
+   "tugboat",
+   "sailboat",
+   "row boat",
+   "aircraft carrier",
+   "dinghy"
+  ],
+  "w": [
+   "plane",
+   "car",
+   "train"
+  ]
+ },
+ "tool": {
+  "v": [
+   "hammer",
+   "screwdriver",
+   "saw",
+   "drill",
+   "spanner",
+   "wrench",
+   "pliers",
+   "tape measure",
+   "allen key",
+   "spirit level",
+   "chisel",
+   "crowbar"
+  ],
+  "w": [
+   "banana",
+   "sofa",
+   "car"
+  ]
+ },
+ "clothing": {
+  "v": [
+   "shirt",
+   "trousers",
+   "pants",
+   "dress",
+   "jeans",
+   "t shirt",
+   "t-shirt",
+   "socks",
+   "jumper",
+   "sweater",
+   "hoodie",
+   "leggings"
+  ],
+  "w": [
+   "banana",
+   "hammer",
+   "car"
+  ]
+ },
+ "shoe": {
+  "v": [
+   "trainers",
+   "sneakers",
+   "boots",
+   "sandals",
+   "flip flops",
+   "wellies",
+   "wellingtons",
+   "heels",
+   "high heels",
+   "slippers",
+   "crocs",
+   "uggs"
+  ],
+  "w": [
+   "hat",
+   "shirt",
+   "banana"
+  ]
+ },
+ "hat": {
+  "v": [
+   "cap",
+   "beanie",
+   "top hat",
+   "baseball cap",
+   "cowboy hat",
+   "bobble hat",
+   "bowler hat",
+   "flat cap",
+   "sun hat",
+   "bucket hat",
+   "fedora",
+   "beret"
+  ],
+  "w": [
+   "shoe",
+   "shirt",
+   "banana"
+  ]
+ },
+ "dance": {
+  "v": [
+   "waltz",
+   "salsa",
+   "ballet",
+   "tango",
+   "breakdance",
+   "breakdancing",
+   "hip hop",
+   "macarena",
+   "line dancing",
+   "tap dance",
+   "cha cha slide",
+   "disco"
+  ],
+  "w": [
+   "song",
+   "piano",
+   "football"
+  ]
+ },
+ "constellation": {
+  "v": [
+   "orion",
+   "big dipper",
+   "ursa major",
+   "cassiopeia",
+   "leo",
+   "scorpio",
+   "plough",
+   "the plough",
+   "ursa minor",
+   "gemini",
+   "taurus",
+   "cygnus"
+  ],
+  "w": [
+   "mars",
+   "moon",
+   "earth"
+  ]
+ },
+ "organ": {
+  "v": [
+   "heart",
+   "brain",
+   "lungs",
+   "liver",
+   "kidney",
+   "stomach",
+   "pancreas",
+   "spleen",
+   "bladder",
+   "intestines",
+   "appendix",
+   "skin"
+  ],
+  "w": [
+   "bone",
+   "hair",
+   "nail"
+  ]
+ },
+ "emotion": {
+  "v": [
+   "happy",
+   "happiness",
+   "sad",
+   "angry",
+   "scared",
+   "love",
+   "jealous",
+   "excited",
+   "bored",
+   "proud",
+   "nervous",
+   "lonely"
+  ],
+  "w": [
+   "table",
+   "run",
+   "blue"
+  ]
+ },
+ "cloud": {
+  "v": [
+   "cumulus",
+   "cirrus",
+   "stratus",
+   "storm cloud",
+   "cumulonimbus",
+   "rain cloud",
+   "nimbus",
+   "fog",
+   "thundercloud",
+   "lenticular",
+   "altocumulus",
+   "clouds"
+  ],
+  "w": [
+   "rain",
+   "sun",
+   "tree"
+  ]
+ },
+ "metal": {
+  "v": [
+   "iron",
+   "gold",
+   "silver",
+   "copper",
+   "steel",
+   "aluminium",
+   "aluminum",
+   "tin",
+   "lead",
+   "bronze",
+   "brass",
+   "titanium"
+  ],
+  "w": [
+   "wood",
+   "plastic",
+   "glass"
+  ]
+ },
+ "music-genre": {
+  "v": [
+   "rock",
+   "pop",
+   "jazz",
+   "classical",
+   "rap",
+   "hip hop",
+   "hip-hop",
+   "country",
+   "reggae",
+   "drum and bass",
+   "grime",
+   "heavy metal"
+  ],
+  "w": [
+   "piano",
+   "guitar",
+   "song"
+  ]
+ },
+ "card-game": {
+  "v": [
+   "poker",
+   "blackjack",
+   "snap",
+   "uno",
+   "solitaire",
+   "bridge",
+   "rummy",
+   "go fish",
+   "crazy eights",
+   "old maid",
+   "happy families",
+   "patience"
+  ],
+  "w": [
+   "monopoly",
+   "chess",
+   "football"
+  ]
+ },
+ "colour": {
+  "v": [
+   "red",
+   "blue",
+   "green",
+   "yellow",
+   "purple",
+   "teal",
+   "maroon",
+   "turquoise",
+   "grey",
+   "gray",
+   "pink",
+   "orange"
+  ],
+  "w": [
+   "circle",
+   "happy",
+   "dog"
+  ]
+ },
+ "ice-cream": {
+  "v": [
+   "vanilla",
+   "chocolate",
+   "strawberry",
+   "mint choc chip",
+   "mint chocolate chip",
+   "cookie dough",
+   "salted caramel",
+   "rum and raisin",
+   "pistachio",
+   "bubblegum",
+   "cookies and cream",
+   "raspberry ripple"
+  ],
+  "w": [
+   "bread",
+   "cheese",
+   "soup"
+  ]
+ },
+ "breakfast": {
+  "v": [
+   "cereal",
+   "toast",
+   "eggs",
+   "bacon",
+   "pancakes",
+   "porridge",
+   "oatmeal",
+   "full english",
+   "beans on toast",
+   "croissant",
+   "yoghurt",
+   "yogurt"
+  ],
+  "w": [
+   "pizza",
+   "curry",
+   "burger"
+  ]
+ },
+ "pizza": {
+  "v": [
+   "pepperoni",
+   "cheese",
+   "mushroom",
+   "mushrooms",
+   "ham",
+   "pineapple",
+   "onion",
+   "olives",
+   "sweetcorn",
+   "chicken",
+   "jalapenos",
+   "anchovies"
+  ],
+  "w": [
+   "bread",
+   "pasta",
+   "cake"
+  ]
+ },
+ "sandwich": {
+  "v": [
+   "ham",
+   "cheese",
+   "chicken",
+   "tuna",
+   "peanut butter",
+   "blt",
+   "egg mayo",
+   "cheese and pickle",
+   "coronation chicken",
+   "bacon",
+   "prawn mayo",
+   "cucumber"
+  ],
+  "w": [
+   "soup",
+   "cake",
+   "rice"
+  ]
+ },
+ "biscuit": {
+  "v": [
+   "digestive",
+   "digestives",
+   "hobnob",
+   "hobnobs",
+   "custard cream",
+   "bourbon",
+   "rich tea",
+   "shortbread",
+   "jammie dodger",
+   "oreo",
+   "ginger nut",
+   "chocolate digestive"
+  ],
+  "w": [
+   "cake",
+   "bread",
+   "soup"
+  ]
+ },
+ "body": {
+  "v": [
+   "head",
+   "arm",
+   "leg",
+   "hand",
+   "foot",
+   "feet",
+   "eye",
+   "nose",
+   "knee",
+   "belly button",
+   "bottom",
+   "elbow"
+  ],
+  "w": [
+   "table",
+   "car",
+   "banana"
+  ]
+ },
+ "planet": {
+  "v": [
+   "earth",
+   "mars",
+   "jupiter",
+   "saturn",
+   "venus",
+   "mercury",
+   "neptune",
+   "uranus",
+   "pluto",
+   "moon",
+   "the moon",
+   "europa"
+  ],
+  "w": [
+   "milky way",
+   "orion",
+   "andromeda"
+  ]
+ },
+ "shape": {
+  "v": [
+   "circle",
+   "square",
+   "triangle",
+   "rectangle",
+   "oval",
+   "star",
+   "heart",
+   "diamond",
+   "pentagon",
+   "hexagon",
+   "sphere",
+   "cube"
+  ],
+  "w": [
+   "red",
+   "blue",
+   "banana"
+  ]
+ },
+ "video-game": {
+  "v": [
+   "tetris",
+   "minecraft",
+   "pac man",
+   "pac-man",
+   "mario",
+   "super mario",
+   "fortnite",
+   "zelda",
+   "fifa",
+   "roblox",
+   "gta",
+   "pokemon"
+  ],
+  "w": [
+   "monopoly",
+   "chess",
+   "football"
+  ]
+ },
+ "university": {
+  "v": [
+   "oxford",
+   "cambridge",
+   "harvard",
+   "yale",
+   "stanford",
+   "ucl",
+   "imperial",
+   "edinburgh",
+   "durham",
+   "manchester",
+   "bristol",
+   "warwick"
+  ],
+  "w": [
+   "school",
+   "london",
+   "tesco"
+  ]
+ },
+ "museum": {
+  "v": [
+   "natural history museum",
+   "british museum",
+   "v and a",
+   "v&a",
+   "science museum",
+   "tate modern",
+   "louvre",
+   "imperial war museum",
+   "national gallery",
+   "madame tussauds",
+   "guggenheim",
+   "victoria and albert"
+  ],
+  "w": [
+   "tesco",
+   "school",
+   "park"
+  ]
+ },
+ "airport": {
+  "v": [
+   "heathrow",
+   "gatwick",
+   "stansted",
+   "luton",
+   "london city",
+   "manchester airport",
+   "jfk",
+   "edinburgh airport",
+   "birmingham airport",
+   "dublin airport",
+   "glasgow airport",
+   "bristol airport"
+  ],
+  "w": [
+   "train station",
+   "bus stop",
+   "london"
+  ]
+ },
+ "stadium": {
+  "v": [
+   "wembley",
+   "old trafford",
+   "anfield",
+   "stamford bridge",
+   "emirates",
+   "etihad",
+   "twickenham",
+   "camp nou",
+   "lords",
+   "millennium stadium",
+   "tottenham stadium",
+   "celtic park"
+  ],
+  "w": [
+   "tesco",
+   "park",
+   "school"
+  ]
+ },
+ "sea": {
+  "v": [
+   "pacific",
+   "pacific ocean",
+   "atlantic",
+   "atlantic ocean",
+   "mediterranean",
+   "north sea",
+   "irish sea",
+   "indian ocean",
+   "arctic ocean",
+   "caribbean",
+   "red sea",
+   "black sea"
+  ],
+  "w": [
+   "thames",
+   "london",
+   "mountain"
+  ]
+ },
+ "car-brand": {
+  "v": [
+   "ford",
+   "toyota",
+   "bmw",
+   "audi",
+   "mercedes",
+   "volkswagen",
+   "vw",
+   "vauxhall",
+   "mini",
+   "jaguar",
+   "tesla",
+   "land rover"
+  ],
+  "w": [
+   "boeing",
+   "apple",
+   "tesco"
+  ]
+ },
+ "tv-series": {
+  "v": [
+   "friends",
+   "eastenders",
+   "corrie",
+   "gavin and stacey",
+   "only fools and horses",
+   "game of thrones",
+   "breaking bad",
+   "the office",
+   "stranger things",
+   "peaky blinders",
+   "doctor who",
+   "coronation street"
+  ],
+  "w": [
+   "titanic",
+   "avatar",
+   "jaws"
+  ]
+ },
+ "novel": {
+  "v": [
+   "harry potter",
+   "1984",
+   "lord of the rings",
+   "pride and prejudice",
+   "the hobbit",
+   "matilda",
+   "animal farm",
+   "oliver twist",
+   "jane eyre",
+   "the gruffalo",
+   "great gatsby",
+   "frankenstein"
+  ],
+  "w": [
+   "titanic",
+   "friends",
+   "minecraft"
+  ]
+ },
+ "toy": {
+  "v": [
+   "barbie",
+   "lego",
+   "teddy bear",
+   "doll",
+   "action figure",
+   "play doh",
+   "playdoh",
+   "nerf gun",
+   "hot wheels",
+   "rubiks cube",
+   "fidget spinner",
+   "teddy"
+  ],
+  "w": [
+   "banana",
+   "car park",
+   "school"
+  ]
+ },
+ "fun-handbag": {
+  "v": [
+   "tissues",
+   "lipstick",
+   "keys",
+   "sweets",
+   "purse",
+   "wallet",
+   "glasses",
+   "reading glasses",
+   "phone",
+   "hand cream",
+   "receipt",
+   "hanky"
+  ],
+  "w": [
+   "elephant",
+   "car",
+   "tree"
+  ]
+ },
+ "fun-fridge": {
+  "v": [
+   "milk",
+   "butter",
+   "cheese",
+   "eggs",
+   "yoghurt",
+   "yogurt",
+   "ham",
+   "juice",
+   "ketchup",
+   "leftovers",
+   "beer",
+   "wine"
+  ],
+  "w": [
+   "sofa",
+   "car",
+   "tree"
+  ]
+ },
+ "fun-christmas": {
+  "v": [
+   "tree",
+   "christmas tree",
+   "santa",
+   "presents",
+   "turkey",
+   "elves",
+   "fairy lights",
+   "snow",
+   "pudding",
+   "stockings",
+   "reindeer",
+   "crackers"
+  ],
+  "w": [
+   "pumpkin",
+   "easter egg",
+   "sun cream"
+  ]
+ },
+ "fun-pokemon": {
+  "v": [
+   "pikachu",
+   "charizard",
+   "bulbasaur",
+   "squirtle",
+   "eevee",
+   "mewtwo",
+   "snorlax",
+   "psyduck",
+   "meowth",
+   "jigglypuff",
+   "gengar",
+   "charmander"
+  ],
+  "w": [
+   "mario",
+   "sonic",
+   "batman"
+  ]
+ },
+ "fun-simpsons": {
+  "v": [
+   "homer",
+   "marge",
+   "bart",
+   "lisa",
+   "maggie",
+   "mr burns",
+   "ned flanders",
+   "moe",
+   "krusty",
+   "milhouse",
+   "apu",
+   "grandpa"
+  ],
+  "w": [
+   "peter griffin",
+   "batman",
+   "pikachu"
+  ]
+ },
+ "fun-marvel": {
+  "v": [
+   "spiderman",
+   "spider-man",
+   "iron man",
+   "hulk",
+   "thor",
+   "captain america",
+   "black widow",
+   "wolverine",
+   "deadpool",
+   "thanos",
+   "loki",
+   "black panther"
+  ],
+  "w": [
+   "batman",
+   "superman",
+   "wonder woman"
+  ]
+ },
+ "fun-disney-films": {
+  "v": [
+   "frozen",
+   "the lion king",
+   "lion king",
+   "moana",
+   "toy story",
+   "aladdin",
+   "beauty and the beast",
+   "tangled",
+   "finding nemo",
+   "encanto",
+   "coco",
+   "mulan"
+  ],
+  "w": [
+   "harry potter",
+   "jaws",
+   "titanic"
+  ]
+ },
+ "fun-supermarkets": {
+  "v": [
+   "tesco",
+   "sainsburys",
+   "sainsbury's",
+   "asda",
+   "morrisons",
+   "aldi",
+   "lidl",
+   "waitrose",
+   "co op",
+   "coop",
+   "iceland",
+   "marks and spencer"
+  ],
+  "w": [
+   "mcdonalds",
+   "nike",
+   "apple"
+  ]
+ },
+ "fun-chocolate": {
+  "v": [
+   "dairy milk",
+   "mars",
+   "mars bar",
+   "snickers",
+   "twix",
+   "kitkat",
+   "kit kat",
+   "galaxy",
+   "bounty",
+   "maltesers",
+   "wispa",
+   "crunchie"
+  ],
+  "w": [
+   "walkers",
+   "coca cola",
+   "heinz"
+  ]
+ },
+ "fun-premier": {
+  "v": [
+   "arsenal",
+   "chelsea",
+   "liverpool",
+   "man united",
+   "manchester united",
+   "man city",
+   "manchester city",
+   "spurs",
+   "tottenham",
+   "everton",
+   "newcastle",
+   "aston villa"
+  ],
+  "w": [
+   "barcelona",
+   "real madrid",
+   "yankees"
+  ]
+ },
+ "fun-tube": {
+  "v": [
+   "oxford circus",
+   "kings cross",
+   "king's cross",
+   "waterloo",
+   "paddington",
+   "victoria",
+   "piccadilly circus",
+   "bank",
+   "london bridge",
+   "leicester square",
+   "green park",
+   "baker street"
+  ],
+  "w": [
+   "heathrow",
+   "tesco",
+   "paris"
+  ]
+ },
+ "fun-boys": {
+  "v": [
+   "jack",
+   "oliver",
+   "harry",
+   "george",
+   "noah",
+   "charlie",
+   "leo",
+   "freddie",
+   "archie",
+   "alfie",
+   "thomas",
+   "william"
+  ],
+  "w": [
+   "table",
+   "banana",
+   "london"
+  ]
+ },
+ "fun-girls": {
+  "v": [
+   "olivia",
+   "amelia",
+   "isla",
+   "ava",
+   "emily",
+   "sophia",
+   "mia",
+   "grace",
+   "lily",
+   "ella",
+   "freya",
+   "evie"
+  ],
+  "w": [
+   "table",
+   "banana",
+   "london"
+  ]
+ },
+ "fun-greek": {
+  "v": [
+   "zeus",
+   "hera",
+   "poseidon",
+   "athena",
+   "apollo",
+   "hades",
+   "ares",
+   "aphrodite",
+   "hermes",
+   "hercules",
+   "achilles",
+   "odysseus"
+  ],
+  "w": [
+   "thor",
+   "batman",
+   "spiderman"
+  ]
+ },
+ "fun-nursery": {
+  "v": [
+   "humpty dumpty",
+   "twinkle twinkle",
+   "baa baa black sheep",
+   "jack and jill",
+   "incy wincy spider",
+   "london bridge",
+   "ring a ring o roses",
+   "old macdonald",
+   "wheels on the bus",
+   "hickory dickory dock",
+   "three blind mice",
+   "little miss muffet"
+  ],
+  "w": [
+   "harry potter",
+   "frozen",
+   "batman"
+  ]
+ },
+ "fun-rhyme-cat": {
+  "v": [
+   "bat",
+   "hat",
+   "mat",
+   "rat",
+   "flat",
+   "sat",
+   "fat",
+   "splat",
+   "gnat",
+   "pat",
+   "acrobat",
+   "doormat"
+  ],
+  "w": [
+   "dog",
+   "mouse",
+   "banana"
+  ]
+ },
+ "composer": {
+  "v": [
+   "mozart",
+   "beethoven",
+   "bach",
+   "chopin",
+   "vivaldi",
+   "tchaikovsky",
+   "handel",
+   "elgar",
+   "debussy",
+   "beethovan",
+   "brahms",
+   "wagner"
+  ],
+  "w": [
+   "shakespeare",
+   "picasso",
+   "einstein"
+  ]
+ },
+ "film": {
+  "v": [
+   "titanic",
+   "star wars",
+   "harry potter",
+   "the lion king",
+   "lion king",
+   "jaws",
+   "jurassic park",
+   "home alone",
+   "frozen",
+   "toy story",
+   "the godfather",
+   "shrek"
+  ],
+  "w": [
+   "friends",
+   "eastenders",
+   "minecraft"
+  ]
+ },
+ "spirit": {
+  "v": [
+   "whisky",
+   "whiskey",
+   "vodka",
+   "gin",
+   "rum",
+   "tequila",
+   "brandy",
+   "cognac",
+   "bourbon",
+   "scotch",
+   "sambuca",
+   "jagermeister"
+  ],
+  "w": [
+   "beer",
+   "milk",
+   "tea"
+  ]
+ },
+ "fun-yellow": {
+  "v": [
+   "banana",
+   "sun",
+   "lemon",
+   "sunflower",
+   "butter",
+   "cheese",
+   "taxi",
+   "school bus",
+   "daffodil",
+   "custard",
+   "banana skin",
+   "gold"
+  ],
+  "w": [
+   "grass",
+   "coal",
+   "night"
+  ]
+ },
+ "fun-red": {
+  "v": [
+   "rose",
+   "blood",
+   "strawberry",
+   "apple",
+   "fire engine",
+   "london bus",
+   "post box",
+   "tomato",
+   "ladybird",
+   "lips",
+   "stop sign",
+   "cherry"
+  ],
+  "w": [
+   "grass",
+   "snow",
+   "sky"
+  ]
+ },
+ "fun-blue": {
+  "v": [
+   "sky",
+   "sea",
+   "ocean",
+   "water",
+   "blueberry",
+   "jeans",
+   "dolphin",
+   "blue whale",
+   "smurf",
+   "police box",
+   "bluebell",
+   "sapphire"
+  ],
+  "w": [
+   "grass",
+   "banana",
+   "coal"
+  ]
+ }
+}
