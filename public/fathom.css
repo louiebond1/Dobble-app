@@ -254,8 +254,9 @@ body.on-surface #ocean { visibility: hidden; }
 .pill {
   position: fixed; z-index: 3; left: 50%; top: 40%; transform: translate(-50%, -50%);
   background: rgba(6, 16, 30, .92); border: 2px solid #7deaff; color: var(--foam);
-  padding: 10px 16px; animation: burst .5s ease both;
+  padding: 10px 16px; animation: burst .5s ease both; text-align: center;
 }
+.pill small { display: block; margin-top: 4px; font-size: 11px; letter-spacing: .04em; color: #7deaff; }
 .pill::after {
   content: ""; position: absolute; inset: -10px; border: 2px solid rgba(125,234,255,.65); border-radius: 999px;
   animation: pop .6s ease both;
