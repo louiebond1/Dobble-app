@@ -59,7 +59,17 @@
     } catch { /* sound is optional */ }
   }
   async function api(path, body) {
-    const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
+    // Never wait forever: a stalled request must not freeze the round.
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 20000);
+    let res;
+    try {
+      res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}), signal: stop.signal });
+    } catch {
+      throw new Error('The surface is out of reach.');
+    } finally {
+      clearTimeout(timer);
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'The surface is out of reach.');
     return data;
@@ -180,8 +190,11 @@
       if (busy || screen !== 'round') return;
       busy = true;
       document.querySelector('#go').disabled = true;
+      // Answers outside the list are checked by AI, which can take a few seconds.
+      const slow = setTimeout(() => { if (screen === 'round' && text.trim()) note.textContent = 'Checking…'; }, 500);
       try {
         const beat = await api('/api/fathom/answer', { diveId: dive.diveId, text });
+        clearTimeout(slow);
         if (beat.accepted === false && !beat.missed) {
           note.innerHTML = `Not on the list, try again${beat.correction ? ` <button type="button" id="fix">Use ${esc(beat.correction)}</button>` : ''}`;
           input.classList.remove('shake');
@@ -201,9 +214,13 @@
         beep(beat.missed ? 140 : 520, 120);
         plunge(beat);
       } catch (err) {
+        clearTimeout(slow);
+        if (screen !== 'round') return;
         note.textContent = err.message;
         document.querySelector('#go').disabled = false;
         busy = false;
+        // The clock stops at zero, so a failed last-second answer must still end the round.
+        if (remaining() <= 0) { busy = true; miss(); }
       }
     }
     async function miss() {
@@ -212,9 +229,9 @@
         dive.score = beat.score ?? dive.score;
         dive.depth = beat.depth ?? dive.depth;
         plunge(beat.missed ? beat : { missed: true, tier: 'Miss', tierId: 'miss', points: 0, answer: null, prompt: dive.prompt, common: beat.common, trench: beat.trench, score: dive.score, depth: dive.depth });
-      } catch (err) {
-        note.textContent = err.message;
-        busy = false;
+      } catch {
+        // Could not reach the server: count it as a miss here; the next prompt settles it there.
+        plunge({ missed: true, tier: 'Miss', tierId: 'miss', points: 0, answer: null, prompt: dive.prompt, score: dive.score, depth: dive.depth });
       }
     }
   }
@@ -360,6 +377,10 @@
     socket.on('nope', (value) => {
       const note = document.querySelector('#note');
       if (note) note.textContent = value.correction ? `${value.error} ${value.correction}` : (value.error || 'Not this time.');
+    });
+    socket.on('checking', () => {
+      const note = document.querySelector('#note');
+      if (note) note.textContent = 'Checking…';
     });
     socket.on('state', (value) => { party = value; renderParty(); });
     socket.on('tables', (list) => {
