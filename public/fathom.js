@@ -223,8 +223,9 @@
     const plan = seaApi()?.dropPlan(beat.tierId, beat.points) || { tierId: beat.tierId || 'miss', metres: (beat.points || 0) * 10, ms: 1200, bob: !beat.points };
     const from = Math.max(0, (dive.depth || 0) - plan.metres);
     const ms = seaApi()?.descend(from, plan) || 0;
-    const counted = beat.countedAs ? `<small>counted as ${esc(beat.countedAs)}</small>` : '';
-    paint(`<div class="pill">${esc(beat.countedAs ? (beat.typed || beat.answer) : (beat.answer || 'miss'))}${counted}</div>`);
+    const counted = beat.countedAs && !beat.corrected ? `<small>counted as ${esc(beat.countedAs)}</small>` : '';
+    const pillText = beat.corrected ? `${beat.answer} (corrected)` : beat.countedAs ? (beat.typed || beat.answer) : (beat.answer || 'miss');
+    paint(`<div class="pill">${esc(pillText)}${counted}</div>`);
     setTimeout(() => { if (screen === 'plunge') resultCard(beat, plan); }, ms + 280);
   }
   function resultCard(beat, plan) {
@@ -235,8 +236,8 @@
     paint(`<section class="screen">
       <div class="hud"><div><span>DEPTH</span><b id="depth">${metres(dive.depth)}</b></div><div class="squares" aria-hidden="true">${squares}</div><div class="right score"><span>SCORE</span><b>${dive.score}</b></div></div>
       <div class="result-card" style="color:${color}">
-      <p class="tag" style="color:${color}"><i class="tier-icon" style="background:${color}"></i>${esc(beat.tier || 'Miss')}</p>
-      <h1>${esc(beat.answer || '—')}</h1>
+      <p class="tag" style="color:${color}"><i class="tier-icon" style="background:${color}"></i>${esc(beat.skipped ? 'Skipped' : (beat.tier || 'Miss'))}</p>
+      <h1>${esc(beat.skipped ? 'Skipped' : beat.answer ? (beat.corrected ? `${beat.answer} (corrected)` : beat.answer) : '—')}</h1>
       ${beat.countedAs ? `<p class="tiny">counted as ${esc(beat.countedAs)}</p>` : ''}
       <p>+${beat.points || 0} pts, sink ${metres(plan.metres)}m</p>
       <p class="hint">${esc(QUIP[beat.tierId] || QUIP.miss)}</p>
@@ -269,7 +270,7 @@
     seaApi()?.setDepth(data.depth || 0);
     const rounds = data.rounds || [];
     const chart = rounds.map((round) => `<i style="height:${Math.max(6, round.points || 0)}%;background:${TIER[round.tierId] || 'var(--miss)'}"></i>`).join('');
-    const rows = rounds.map((round) => `<div class="log-row"><span>${esc(round.emoji || '⬛')}</span><b>${esc(round.prompt)}</b><span>${esc(round.answer || '—')} · ${round.points}</span></div>`).join('');
+    const rows = rounds.map((round) => `<div class="log-row"><span>${esc(round.emoji || '⬛')}</span><b>${esc(round.prompt)}</b><span>${round.skipped ? 'Skipped' : `${esc(round.answer || '—')} · ${round.points}`}</span></div>`).join('');
     paint(`<section class="screen results pending">
       <p class="zone-banner">${esc(data.zone || 'Surface')}</p>
       <div class="score-xl">${data.score}</div>
@@ -278,7 +279,7 @@
       <p class="verdict">${esc(data.verdict || '')}</p>
       <p class="tiny">${esc(data.line || '')}</p>
       <pre class="share-box">${esc(data.share || '')}</pre>
-      <p class="tiny">${data.betterThan != null ? `better than ${data.betterThan}% of logged dives` : ''} · streak ${data.streak ?? 0}</p>
+      <p class="tiny">${data.betterThan != null ? `better than ${data.betterThan}% of logged dives · ` : ''}streak ${data.streak ?? 0}</p>
       <p class="grid">${esc((data.rounds || []).map((round) => round.emoji || '⬛').join(''))}</p>
       <div>${rows}</div>
       <button class="btn solid block" id="again" type="button">Dive again</button>
