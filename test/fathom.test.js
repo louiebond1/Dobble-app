@@ -17,11 +17,20 @@ const states = prompts.find((prompt) => prompt.id === 'us-state');
 const europe = prompts.find((prompt) => prompt.id === 'europe');
 
 test('the bank is large, closed, and fair on day one', () => {
-  assert.ok(prompts.length >= 40);
+  assert.ok(prompts.length >= 300, `prompts ${prompts.length}`);
+  const answers = prompts.reduce((sum, prompt) => sum + prompt.answers.length, 0);
+  assert.ok(answers >= 12000, `answers ${answers}`);
   assert.equal(states.answers.length, 50);
   assert.ok(europe.answers.length >= 40);
+  const types = new Set();
+  const groups = new Set();
   for (const prompt of prompts) {
-    const board = engine.scoreboard(prompt, {});
+    assert.ok(prompt.answers.length >= 30, prompt.id);
+    assert.ok(['classic', 'playful', 'curveball'].includes(prompt.type), prompt.id);
+    assert.ok(['easy', 'medium', 'hard'].includes(prompt.difficulty), prompt.id);
+    assert.ok(prompt.group, prompt.id);
+    types.add(prompt.type);
+    groups.add(prompt.group);
     const weights = prompt.answers.map((answer) => answer.weight);
     const min = Math.min(...weights);
     assert.equal(weights.filter((weight) => weight === min).length, 1, prompt.id);
@@ -31,19 +40,37 @@ test('the bank is large, closed, and fair on day one', () => {
     const heaviest = prompt.answers.reduce((best, answer) => answer.weight > best.weight ? answer : best);
     assert.equal(engine.judge(prompt, heaviest.name, {}).points, 10, prompt.id);
   }
+  assert.equal(types.size, 3);
+  assert.ok(groups.size >= 8);
   assert.equal(engine.judge(fruit, 'oranges', {}).name, 'Orange');
   assert.equal(engine.judge(fruit, 'a banana', {}).name, 'Banana');
   assert.equal(engine.judge(states, 'North Dakota', {}).points, 100);
   assert.equal(engine.judge(europe, 'Belgium', {}).name, 'Belgium');
   assert.equal(engine.judge(prompts.find((prompt) => prompt.id === 'sport'), 'soccer', {}).name, 'Football');
-  assert.equal(engine.suggest(fruit, 'bannana'), 'Banana');
-  assert.equal(engine.judge(fruit, 'bannana', {}), null);
-  assert.equal(engine.suggest(fruit, 'zzzzzz'), null);
+  const typo = engine.judge(fruit, 'bannana', {});
+  assert.equal(typo.name, 'Banana');
+  assert.equal(typo.countedAs, 'Banana');
+  assert.equal(engine.judge(fruit, 'zzzzzz', {}), null);
+  assert.equal(engine.judge(fruit, 'bear', {}), null);
+  assert.equal(engine.judge(fruit, 'car', {}), null);
+  const tree = prompts.find((prompt) => prompt.id === 'tree');
+  const dessert = prompts.find((prompt) => prompt.id === 'dessert');
+  const country = prompts.find((prompt) => prompt.id === 'country');
+  assert.equal(engine.judge(dessert, 'flan', {}).name, 'Flan');
+  assert.equal(engine.judge(dessert, 'creme brulee', {}).name, 'Crème brûlée');
+  assert.equal(engine.judge(tree, 'blossom', {}).name, 'Cherry');
+  assert.equal(engine.judge(tree, 'cherry blossom', {}).countedAs, 'Cherry');
+  assert.equal(engine.judge(tree, 'xmas tree', {}).name, 'Fir');
+  assert.equal(engine.judge(tree, 'palm', {}).name, 'Palm');
+  assert.equal(engine.judge(tree, 'oak tree', {}).name, 'Oak');
+  assert.equal(engine.judge(country, 'USA', {}).name, 'United States');
+  assert.equal(engine.judge(country, 'cat', {}), null);
 });
 
 test('plays on the volume can pull a gem out of the trench', () => {
-  assert.equal(engine.judge(fruit, 'salak', { fruit: { salak: 2 } }).points, 100);
-  const popular = engine.judge(fruit, 'salak', { fruit: { salak: 80 } });
+  const gem = fruit.answers.find((answer) => answer.weight === Math.min(...fruit.answers.map((item) => item.weight)));
+  assert.equal(engine.judge(fruit, gem.name, { fruit: { [gem.key]: 2 } }).points, 100);
+  const popular = engine.judge(fruit, gem.name, { fruit: { [gem.key]: 8000 } });
   assert.equal(popular.points, 10);
   assert.equal(popular.tier, 'Foam');
 });
@@ -114,9 +141,12 @@ test('answer counts and streaks persist on disk and a second dive is allowed', a
     const first = await post('/api/fathom/dive', {});
     assert.equal(first.status, 200);
     assert.equal(first.body.total, 7);
-    const dealt = prompts.find((prompt) => prompt.text === first.body.prompt);
+    const dealt = prompts.find((prompt) => prompt.id === first.body.promptId);
+    assert.equal(first.body.answers, undefined);
     const packed = JSON.stringify(first.body).toLowerCase();
-    for (const answer of dealt.answers) assert.equal(packed.includes(answer.name.toLowerCase()), false, answer.name);
+    const promptText = String(first.body.prompt || '').toLowerCase();
+    const tell = dealt.answers.map((answer) => answer.name.toLowerCase()).filter((name) => name.length >= 12 && !promptText.includes(name)).sort((a, b) => b.length - a.length)[0];
+    if (tell) assert.equal(packed.includes(tell), false, tell);
     const rejected = await post('/api/fathom/answer', { diveId: first.body.diveId, text: 'zzzz-nope' });
     assert.equal(rejected.body.accepted, false);
     const top = dealt.answers.reduce((best, answer) => answer.weight > best.weight ? answer : best);

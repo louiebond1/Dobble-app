@@ -97,12 +97,26 @@
     const beat = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700;
     setTimeout(() => { if (screen === 'intro') document.querySelector('.surface-screen')?.classList.remove('pending'); }, beat);
   }
+  function seenIds() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem('fathom-seen') || '[]');
+      return Array.isArray(parsed) ? parsed.filter((item) => typeof item === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
   async function startDive() {
     busy = true;
     try {
-      dive = await api('/api/fathom/dive', { playerId });
+      dive = await api('/api/fathom/dive', {
+        playerId,
+        name: localStorage.getItem('fathom-name') || '',
+        seen: seenIds(),
+      });
       playerId = dive.playerId;
       localStorage.setItem('fathom-player', playerId);
+      const prior = dive.seenReset ? [] : seenIds();
+      if (dive.promptId) localStorage.setItem('fathom-seen', JSON.stringify([...new Set([...prior, dive.promptId])]));
       document.body.classList.remove('on-surface');
       showRound();
     } catch (err) {
@@ -209,7 +223,8 @@
     const plan = seaApi()?.dropPlan(beat.tierId, beat.points) || { tierId: beat.tierId || 'miss', metres: (beat.points || 0) * 10, ms: 1200, bob: !beat.points };
     const from = Math.max(0, (dive.depth || 0) - plan.metres);
     const ms = seaApi()?.descend(from, plan) || 0;
-    paint(`<div class="pill">${esc(beat.answer || 'miss')}</div>`);
+    const counted = beat.countedAs ? `<small>counted as ${esc(beat.countedAs)}</small>` : '';
+    paint(`<div class="pill">${esc(beat.countedAs ? (beat.typed || beat.answer) : (beat.answer || 'miss'))}${counted}</div>`);
     setTimeout(() => { if (screen === 'plunge') resultCard(beat, plan); }, ms + 280);
   }
   function resultCard(beat, plan) {
@@ -222,6 +237,7 @@
       <div class="result-card" style="color:${color}">
       <p class="tag" style="color:${color}"><i class="tier-icon" style="background:${color}"></i>${esc(beat.tier || 'Miss')}</p>
       <h1>${esc(beat.answer || '—')}</h1>
+      ${beat.countedAs ? `<p class="tiny">counted as ${esc(beat.countedAs)}</p>` : ''}
       <p>+${beat.points || 0} pts, sink ${metres(plan.metres)}m</p>
       <p class="hint">${esc(QUIP[beat.tierId] || QUIP.miss)}</p>
       <button class="btn solid" id="onward" type="button">${last ? 'Surface' : 'Descend'}</button>
@@ -234,6 +250,7 @@
     try {
       const next = await api('/api/fathom/next', { diveId: dive.diveId });
       if (next.done) return results(next);
+      if (next.promptId) localStorage.setItem('fathom-seen', JSON.stringify([...new Set([...seenIds(), next.promptId])]));
       dive = { ...dive, ...next };
       busy = false;
       showRound();
