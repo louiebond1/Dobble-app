@@ -91,9 +91,11 @@
         <p class="rules-line">Seven prompts. Twenty-five seconds each. Rarer answers sink deeper.</p>
         <p class="tiny">dive #${card.dives + 1} · streak ${card.streak} · best ${card.best}</p>
         <button class="btn solid" id="begin" type="button">Begin descent</button>
+        <button class="btn" id="duel" type="button">Louie vs Ariel</button>
       </div>
     </section>`);
     document.querySelector('#begin').onclick = startDive;
+    document.querySelector('#duel').onclick = duelHome;
     const beat = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700;
     setTimeout(() => { if (screen === 'intro') document.querySelector('.surface-screen')?.classList.remove('pending'); }, beat);
   }
@@ -326,6 +328,143 @@
     paint(`<section class="screen"><p class="tag">dive log</p><h1 class="prompt" style="margin:12px 0">Streak ${card.streak}</h1><p class="tiny">Best ${card.best} · ${card.dives} finished</p>${rows}<button class="btn" id="back" type="button">Back</button></section>`);
     document.querySelector('#back').onclick = intro;
   }
+  let duelSocket = null;
+  let duelState = null;
+  let duelSig = '';
+  let duelOffset = 0;
+  function duelHome() {
+    if (duelSocket) { duelSocket.disconnect(); duelSocket = null; }
+    if (socket) { socket.disconnect(); socket = null; }
+    clearInterval(clock);
+    screen = 'duel-home';
+    duelSig = '';
+    document.body.classList.remove('on-surface');
+    seaApi()?.setDepth(220);
+    history.replaceState(null, '', '?duel=1');
+    paint(`<section class="screen center">
+      <p class="tag">Head to head</p>
+      <h1 class="prompt">Louie vs Ariel</h1>
+      <p class="lede">Seven prompts. Same questions. Private answers. Reveal together.</p>
+      <button class="btn solid block" id="louie" type="button">I'm Louie</button>
+      <button class="btn block" id="ariel" type="button">I'm Ariel</button>
+      <p class="note" id="note" role="status"></p>
+      <button class="btn" id="back" type="button">Back to surface</button>
+    </section>`);
+    document.querySelector('#louie').onclick = () => joinDuel('Louie');
+    document.querySelector('#ariel').onclick = () => joinDuel('Ariel');
+    document.querySelector('#back').onclick = () => { history.replaceState(null, '', location.pathname); intro(); };
+  }
+  function joinDuel(name) {
+    if (duelSocket) duelSocket.disconnect();
+    localStorage.setItem('fathom-name', name);
+    document.querySelector('#note').textContent = 'Connecting…';
+    const conn = duelSocket = window.io('/fathom-duel', { forceNew: true });
+    conn.on('connect', () => {
+      if (conn !== duelSocket) return;
+      duelSig = '';
+      conn.emit('join', { name, playerId, seen: seenIds(), token: localStorage.getItem('fathom-duel-token-' + name) });
+    });
+    conn.on('ticket', value => {
+      if (conn !== duelSocket) return;
+      localStorage.setItem('fathom-duel-token-' + name, value.token);
+      playerId = value.playerId;
+      localStorage.setItem('fathom-player', playerId);
+    });
+    conn.on('state', value => {
+      if (conn !== duelSocket) return;
+      duelState = value;
+      duelOffset = value.serverNow - Date.now();
+      renderDuel();
+    });
+    conn.on('nope', value => {
+      if (conn !== duelSocket) return;
+      const note = document.querySelector('#note');
+      if (note) note.textContent = value.error;
+      const button = document.querySelector('#duel-submit');
+      const input = document.querySelector('#duel-answer');
+      if (button && input) { button.disabled = !input.value.trim(); input.disabled = false; input.focus(); }
+    });
+    conn.on('disconnect', () => {
+      if (conn !== duelSocket) return;
+      const note = document.querySelector('#note');
+      if (note) note.textContent = 'Connection lost. Reconnecting…';
+    });
+    conn.on('booted', () => {
+      if (conn !== duelSocket) return;
+      duelHome();
+      document.querySelector('#note').textContent = 'This seat was opened on another device.';
+    });
+  }
+  function renderDuel() {
+    const d = duelState;
+    const me = d.players.find(p => p.name === d.you);
+    const rival = d.players.find(p => p.name !== d.you);
+    const sig = JSON.stringify([d.phase, d.matchId, d.index, d.players]);
+    if (sig === duelSig) return;
+    duelSig = sig;
+    screen = 'duel-room';
+    clearInterval(clock);
+    document.body.classList.remove('on-surface');
+    seaApi()?.setDepth(me.score * 10, { smooth: true });
+    const scores = d.players.map(p => `<div class="person"><b>${esc(p.name)}${p.name === d.you ? ' (you)' : ''}</b><span>${p.score} pts</span></div>`).join('');
+    const leave = '<button class="btn" id="duel-leave" type="button">Leave match</button>';
+    const readyLabel = me.ready ? 'Waiting for ' + rival.name : d.phase === 'lobby' ? 'Ready to dive' : d.phase === 'done' ? 'Play again' : 'Next prompt';
+    const ready = `<button class="btn solid block" id="duel-ready" type="button" ${me.ready || !rival.connected ? 'disabled' : ''}>${esc(readyLabel)}</button>`;
+    const readyStatus = !rival.connected ? 'Waiting for ' + rival.name + ' to connect.' : rival.ready ? rival.name + ' is ready.' : '';
+    if (d.phase === 'lobby') {
+      paint(`<section class="screen center"><p class="tag">Head to head</p><h1 class="prompt">Louie vs Ariel</h1>
+      ${d.players.map(p => `<div class="person"><b>${esc(p.name)}</b><span>${p.connected ? p.ready ? 'Ready' : 'Connected' : 'Waiting'}</span></div>`).join('')}
+      <p class="note" id="note" role="status">${esc(readyStatus)}</p>${ready}${leave}</section>`);
+    } else if (d.phase === 'play') {
+      const oldInput = document.querySelector('#duel-answer')?.value || '';
+      const waiting = me.locked ? 'Answer locked. Waiting for ' + rival.name + '…' : rival.locked ? rival.name + ' has locked in.' : 'Both answers stay hidden.';
+      paint(`<section class="screen"><div class="hud"><span>HEAD TO HEAD</span><span>ROUND ${d.index} / ${d.total}</span></div>
+        ${scores}<div class="play-card"><p class="tag">Shared prompt</p><h1>${esc(d.prompt)}</h1><p class="hint">Rarer answers sink deeper.</p></div>
+        <p class="note" id="note" role="status">${esc(waiting)}${!rival.connected ? ' Opponent reconnecting.' : ''}</p>
+        <form id="duel-form" class="dock"><div class="dock-row">
+        <div class="timer-wrap"><span id="duel-time" role="timer">25</span></div>
+        <input id="duel-answer" maxlength="80" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Your answer" placeholder="${me.locked ? 'Locked in' : 'Type one answer…'}" ${me.locked ? 'disabled' : ''}>
+        <button class="dive-btn" id="duel-submit" type="submit" disabled>Dive</button></div></form>${leave}</section>`);
+      const input = document.querySelector('#duel-answer');
+      const submit = document.querySelector('#duel-submit');
+      if (!me.locked) {
+        if (document.activeElement !== input && oldInput && d.index === Number(sessionStorage.getItem('fathom-duel-index')) && d.matchId === sessionStorage.getItem('fathom-duel-match')) input.value = oldInput;
+        input.oninput = () => submit.disabled = !input.value.trim();
+        input.oninput();
+        document.querySelector('#duel-form').onsubmit = event => {
+          event.preventDefault();
+          if (submit.disabled || !input.value.trim()) return;
+          submit.disabled = true;
+          input.disabled = true;
+          duelSocket.emit('answer', { matchId: d.matchId, index: d.index, text: input.value });
+        };
+      }
+      sessionStorage.setItem('fathom-duel-index', d.index);
+      sessionStorage.setItem('fathom-duel-match', d.matchId);
+      const tick = () => {
+        const left = Math.max(0, d.deadline - Date.now() - duelOffset);
+        const timer = document.querySelector('#duel-time');
+        if (timer) timer.textContent = Math.ceil(left / 1000);
+        if (!left) { input.disabled = true; submit.disabled = true; }
+      };
+      tick(); clock = setInterval(tick, 100);
+    } else {
+      const winner = d.players[0].score === d.players[1].score ? 'It’s a draw' : (d.players[0].score > d.players[1].score ? 'Louie' : 'Ariel') + ' wins';
+      const reveal = d.players.map(p => `<div class="person"><div><p class="tag">${esc(p.name)}</p><b>${esc(p.result?.answer || 'Skipped')}</b><p class="tiny">${esc(p.result?.tier || 'Miss')}</p></div><b style="color:${TIER[p.result?.tierId] || 'var(--miss)'}">+${p.result?.points || 0}</b></div>`).join('');
+      const log = d.phase === 'done' ? `<details><summary>All seven rounds</summary>${d.players[0].rounds.map((r,i) => `<div class="log-row"><b>${esc(r.prompt)}</b><span>Louie: ${esc(r.answer || '—')} · ${r.points}<br>Ariel: ${esc(d.players[1].rounds[i].answer || '—')} · ${d.players[1].rounds[i].points}</span></div>`).join('')}</details>` : '';
+      paint(`<section class="screen results"><p class="tag">Round ${d.index} / ${d.total} · Revealed</p><h1 class="prompt">${esc(d.phase === 'done' ? winner : d.prompt)}</h1>
+        ${d.phase === 'done' ? `<p class="hint">${esc(d.prompt)}</p>` : ''}${reveal}${scores}${log}
+        <p class="note" id="note" role="status">${esc(readyStatus)}</p>${ready}${leave}</section>`);
+      beep(me.result?.missed ? 140 : 520, 120);
+    }
+    document.querySelector('#duel-ready')?.addEventListener('click', () => duelSocket.emit('ready', { matchId: d.matchId, index: d.index }));
+    document.querySelector('#duel-leave')?.addEventListener('click', () => {
+      if (d.phase !== 'lobby' && d.phase !== 'done' && !confirm('Leave and end this match for both players?')) return;
+      const conn = duelSocket;
+      if (!conn.connected) return duelHome();
+      conn.timeout(1500).emit('leave', () => { if (duelSocket === conn) duelHome(); });
+    });
+  }
   function partyHome() {
     screen = 'party';
     partySig = '';
@@ -434,7 +573,10 @@
     button.onclick = () => {
       menu.close();
       const go = button.dataset.go;
-      if (go === 'intro' || go === 'rules') intro();
+      if (duelSocket) { duelSocket.disconnect(); duelSocket = null; }
+      if (go !== 'duel' && new URLSearchParams(location.search).has('duel')) history.replaceState(null, '', location.pathname);
+      if (go === 'duel') duelHome();
+      else if (go === 'intro' || go === 'rules') intro();
       else if (go === 'settings') settingsScreen();
       else if (go === 'log') logScreen();
       else partyHome();
@@ -442,6 +584,8 @@
   });
   saveSettings();
   fetch('/api/fathom/card?playerId=' + encodeURIComponent(playerId)).then((res) => res.json()).then((data) => { card = { ...card, ...data }; if (screen === 'intro') intro(); }).catch(() => {});
-  if (new URLSearchParams(location.search).get('room')) partyHome();
+  if (new URLSearchParams(location.search).get('duel')) duelHome();
+  else if (new URLSearchParams(location.search).get('room')) partyHome();
   else boot();
 })();
+
