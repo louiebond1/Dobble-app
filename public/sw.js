@@ -1,6 +1,6 @@
 // Bump this on any release that changes cached files, so old clients pick
 // up the new versions instead of serving stale ones forever.
-const CACHE_VERSION = 'v42-fathom-sea';
+const CACHE_VERSION = 'v43-fathom-duel';
 const CACHE_NAME = `favethings-${CACHE_VERSION}`;
 
 // Precached at install: the app shell for pages that work without a live
@@ -152,3 +152,4 @@ async function networkFirst(req) {
     throw err;
   }
 }
+
