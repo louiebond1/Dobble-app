@@ -20,5 +20,5 @@ primary_region = "lhr"
   source = "draft2_data"
 
 [[vm]]
-  memory = "256mb"
+  memory = "512mb"
   size = "shared-cpu-1x"
