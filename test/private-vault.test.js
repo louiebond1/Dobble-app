@@ -5,7 +5,7 @@ const { createHash, randomBytes } = require('node:crypto');
 const { mkdtempSync, readFileSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
-const { authenticate, validMessage, createStore } = require('../lib/private-vault');
+const { authenticate, validMessage, createStore, createIdentityStore } = require('../lib/private-vault');
 const C = require('../vault/vault-crypto');
 const hash = token => createHash('sha256').update(token).digest('hex');
 const code = () => randomBytes(32).toString('base64url');
@@ -92,6 +92,60 @@ test('pre-auth setup survives app switching, but clears on expiration or navigat
   elem('setupCode').value = packed; docHandlers.input();
   winHandlers.pagehide();
   assert.equal(elem('setupCode').value, '');
+});
+
+test('owner activation and Ariel invitation are one-use; separate access tokens survive restart', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'pair-vault-'));
+  try {
+    const claim = code(), owner = code(), invite = code(), guest = code(), now = Date.now();
+    const env = { VAULT_SETUP_TOKEN_SHA256: hash(claim), VAULT_SETUP_EXPIRES_AT: String(now + 60000) };
+    const initial = createIdentityStore(dir, env);
+    const payload = { louieHash: hash(owner), inviteHash: hash(invite) };
+    assert.equal(initial.authenticate('Bearer ' + owner).status, 503);
+    assert.equal(initial.claimOwner('Bearer ' + code(), payload, now), 401);
+    assert.equal(initial.claimOwner('Bearer ' + claim, payload, now + 60001), 401);
+    assert.equal(initial.claimOwner('Bearer ' + claim, { ...payload, secret: code() }, now), 400);
+    assert.equal(initial.claimOwner('Bearer ' + claim, payload, now), 201);
+    assert.equal(initial.claimOwner('Bearer ' + claim, payload, now), 409);
+    assert.deepEqual(initial.authenticate('Bearer ' + owner), { role: 'louie' });
+    assert.equal(initial.authenticate('Bearer ' + invite).status, 401);
+    assert.equal(initial.paired(), false);
+    const afterRestart = createIdentityStore(dir, env);
+    assert.equal(afterRestart.claimAriel('Bearer ' + code(), { arielHash: hash(guest) }), 401);
+    assert.equal(afterRestart.claimAriel('Bearer ' + invite, { arielHash: hash(invite) }), 400);
+    assert.equal(afterRestart.claimAriel('Bearer ' + invite, { arielHash: hash(guest) }), 201);
+    assert.equal(afterRestart.claimAriel('Bearer ' + invite, { arielHash: hash(code()) }), 409);
+    assert.deepEqual(afterRestart.authenticate('Bearer ' + guest), { role: 'ariel' });
+    assert.equal(afterRestart.authenticate('Bearer ' + invite).status, 401);
+    assert.equal(afterRestart.paired(), true);
+    const raw = readFileSync(path.join(dir, 'private-vault-identities-v1.json'), 'utf8');
+    for (const secret of [claim, owner, invite, guest]) assert.ok(!raw.includes(secret));
+    assert.ok(!raw.includes(hash(invite)));
+    assert.deepEqual(createIdentityStore(dir, env).authenticate('Bearer ' + guest), { role: 'ariel' });
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('activation cannot replace a preconfigured vault, even before it has messages', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'pair-vault-legacy-'));
+  try {
+    const claim = code(), owner = code(), guest = code();
+    const env = { VAULT_SETUP_TOKEN_SHA256: hash(claim), VAULT_SETUP_EXPIRES_AT: String(Date.now() + 60000),
+      VAULT_LOUIE_TOKEN_SHA256: hash(owner), VAULT_ARIEL_TOKEN_SHA256: hash(guest) };
+    const ids = createIdentityStore(dir, env);
+    assert.equal(ids.claimOwner('Bearer ' + claim, { louieHash: hash(code()), inviteHash: hash(code()) }), 409);
+    assert.deepEqual(ids.authenticate('Bearer ' + owner), { role: 'louie' });
+    assert.deepEqual(ids.authenticate('Bearer ' + guest), { role: 'ariel' });
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('pending claim and invite credentials are encrypted inside the passkey recovery record', async () => {
+  const pending = { role: 'louie', token: code(), secret: code(), claimToken: code(), inviteToken: code() };
+  const descriptor = { credentialId: randomBytes(40).toString('base64url'), salt: code() };
+  const prf = new Uint8Array(randomBytes(32));
+  const wrapped = await C.wrapPasskey(prf, descriptor, pending);
+  for (const value of Object.values(pending).filter(v => v !== 'louie')) assert.ok(!JSON.stringify(wrapped).includes(value));
+  assert.deepEqual(await C.unwrapPasskey(prf, wrapped), pending);
+  await assert.rejects(C.wrapPasskey(prf, descriptor, { ...pending, inviteToken: pending.token }));
 });
 
 test('local credential bundle is encrypted by a 256-bit passkey PRF output, never a password', async () => {
