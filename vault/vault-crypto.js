@@ -128,7 +128,17 @@
     const hash = async value => Array.from(new Uint8Array(await subtle.digest('SHA-256', enc.encode(value))), x => x.toString(16).padStart(2, '0')).join('');
     return { louie, ariel, shared, louieHash: await hash(louie), arielHash: await hash(ariel) };
   }
-  const api = { generateSetupCodes, validSecret, generateSecret: () => b64(random(32)), createPasskey, getPasskeySecret, wrapPasskey, unwrapPasskey, importMessageKey, encrypt, decrypt };
+  function packSetupCode(token, secret) {
+    if (!validSecret(token) || !validSecret(secret) || token === secret) throw new Error('Invalid setup codes.');
+    return 'DOBBLE1.' + token + '.' + secret;
+  }
+  function unpackSetupCode(value) {
+    if (typeof value !== 'string') throw new Error('Invalid setup code.');
+    const parts = value.trim().split('.');
+    if (parts.length !== 3 || parts[0] !== 'DOBBLE1' || !validSecret(parts[1]) || !validSecret(parts[2]) || parts[1] === parts[2]) throw new Error('Paste the complete private setup code.');
+    return { token: parts[1], secret: parts[2] };
+  }
+  const api = { packSetupCode, unpackSetupCode, generateSetupCodes, validSecret, generateSecret: () => b64(random(32)), createPasskey, getPasskeySecret, wrapPasskey, unwrapPasskey, importMessageKey, encrypt, decrypt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.VaultCrypto = api;
 })(globalThis);
