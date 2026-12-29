@@ -54,6 +54,15 @@ input:focus, textarea:focus { border-color: var(--accent); }
 .notice { font-size: 13px; color: #f0acb5; padding: 11px; background: #30202a; border-radius: 9px; margin: 0 0 13px; }
 .code-field { display: grid; gap: 8px; margin-bottom: 12px; }
 .code-field input, #generatedHashes { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12px; }
+.setup-fields, .copy-actions { display: grid; gap: 12px; }
+.copy-actions { gap: 9px; }
+.copy-actions .primary, .copy-actions .secondary, #useLouieSetup { width: 100%; }
+.individual-codes { margin: 15px 0; border-top: 1px solid var(--line); padding: 10px 0 0; }
+.individual-codes summary { font-size: 13px; color: var(--muted); cursor: pointer; padding: 6px 0; }
+.individual-codes[open] summary { margin-bottom: 13px; }
+.copy-fallback { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12px; }
+#copyStatus:empty { display: none; }
+#copyStatus { color: var(--accent); margin: 10px 0; }
 .hash-section { border-top: 1px solid var(--line); padding-top: 13px; display: grid; gap: 10px; }
 .hash-section label { margin: 0; }
 #generatedHashes { resize: vertical; white-space: pre-wrap; overflow-wrap: anywhere; }
