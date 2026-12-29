@@ -3444,6 +3444,8 @@ app.get('/api/dates/history', (req, res) => {
 require('./lib/draftnight/routes').draftNight(app);
 require('./lib/draft2/routes').draft2(app);
 
+require('./lib/private-vault').registerPrivateVault(app);
+
 // Guess Who changes often: always revalidate its page, script and styles so phones never keep an old copy.
 app.use(['/guesswho.html', '/guesswho.js', '/guesswho.css', '/country-memory.html', '/country-memory.js', '/country-memory.css', '/country-memory-practice.html', '/country-memory-practice.js', '/party-ui.css'], (req, res, next) => {
   res.set('Cache-Control', 'no-cache');

@@ -1,6 +1,6 @@
 // Bump this on any release that changes cached files, so old clients pick
 // up the new versions instead of serving stale ones forever.
-const CACHE_VERSION = 'v43-fathom-duel';
+const CACHE_VERSION = 'v44-private-vault';
 const CACHE_NAME = `favethings-${CACHE_VERSION}`;
 
 // Precached at install: the app shell for pages that work without a live
@@ -18,6 +18,8 @@ const SHELL_URLS = [
   '/',
   '/offline.html',
   '/style.css',
+  '/vault-heart.css',
+  '/vault-heart.js',
   '/duel.css',
   '/countries.css',
   '/layout.js',
@@ -94,7 +96,9 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return; // never intercept POSTs (spins, leaderboard writes, etc.)
 
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return; // don't touch cross-origin requests
+  if (url.origin !== self.location.origin) return;
+  // The private vault and its assets must never be stored in the PWA cache.
+  if (url.pathname === '/private-vault' || url.pathname.startsWith('/private-vault/') || url.pathname.startsWith('/api/private-vault/')) return; // don't touch cross-origin requests
 
   // Socket.IO's realtime long-poll/websocket handshake traffic must always
   // hit the network live — only its static client script is cacheable.

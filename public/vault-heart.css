@@ -1,0 +1,2 @@
+.vault-heart { appearance: none; border: 0; background: transparent; color: inherit; font: inherit; padding: 0; margin: 0; cursor: pointer; vertical-align: baseline; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.vault-heart:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 8px; }

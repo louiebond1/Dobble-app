@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#19151e">
+  <title>Private</title>
+  <link rel="stylesheet" href="/private-vault/vault.css">
+  <script defer src="/private-vault/vault-crypto.js"></script>
+  <script defer src="/private-vault/vault-ui.js"></script>
+</head>
+<body>
+  <main class="vault">
+    <header><a href="/" class="back">← Home</a><span>Private</span><button id="lock" type="button" hidden>Lock</button></header>
+    <section id="locked" class="unlock">
+      <div class="lock-icon" aria-hidden="true">♥</div>
+      <h1>Just us.</h1>
+      <p id="intro">Unlock your private conversation.</p>
+      <form id="unlockForm" hidden>
+        <label for="password">Your vault password</label>
+        <input id="password" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="256" required>
+        <button type="submit" class="primary">Unlock</button>
+        <button type="button" id="forget" class="quiet">Remove vault from this device</button>
+      </form>
+      <form id="setupForm" hidden>
+        <label for="token">Your personal access code</label>
+        <input id="token" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="43" required>
+        <label for="secret">Shared encryption key</label>
+        <input id="secret" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="43" required>
+        <label for="newPassword">Your own long vault password</label>
+        <input id="newPassword" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" minlength="16" maxlength="256" required>
+        <label for="confirmPassword">Confirm your password</label>
+        <input id="confirmPassword" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" minlength="16" maxlength="256" required>
+        <p class="hint">Use a unique password with at least 16 characters. Six random words are better. Never share your access code.</p>
+        <button type="submit" class="primary">Set up this device</button>
+      </form>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </section>
+    <section id="conversation" hidden>
+      <div class="conversation-heading">
+        <h1>Just us.</h1>
+        <p id="identity"></p>
+      </div>
+      <p id="chatStatus" class="status" role="status"></p>
+      <div id="messages" class="messages" aria-label="Conversation"></div>
+      <form id="compose" class="compose">
+        <label class="sr-only" for="message">Message</label>
+        <textarea id="message" rows="2" maxlength="1800" placeholder="Write something…" autocomplete="off" autocapitalize="sentences"></textarea>
+        <button type="submit" class="primary" id="send">Send</button>
+      </form>
+      <p class="hint bottom-note">Encrypted on this device. Locks when you leave or after 90 seconds of inactivity.</p>
+    </section>
+  </main>
+</body>
+</html>
