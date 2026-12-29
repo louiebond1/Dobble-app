@@ -7,14 +7,20 @@ This vault stays fail-closed until distinct SHA-256 hashes of two independently 
 hosting variables, source code, chat, deployment logs or analytics.
 
 1. Open the private vault, tap **First-time setup · Generate private codes**, then generate
-   the three codes locally. Save them securely before leaving the screen, which clears
-   the generated values on backgrounding. Copy only the two hosting hashes.
+   the three codes locally. Save them securely; each person's complete setup code
+   combines their own access code and the shared encryption key. A pre-authentication
+   draft stays in memory for up to ten minutes while switching apps; it is hidden in the
+   background and cleared on timeout, navigation/reload or closing the setup screen.
+   It is never written to persistent storage. Copy only the two hosting hashes to share
+   with the host. Copying a private setup code or recovery kit exposes it to the device
+   clipboard and its sync/clipboard-history features, so save it in a trusted password
+   manager and do not send it in chat.
    Alternatively, on a trusted local machine run `node scripts/vault-provision.js` (not on the server).
 2. Configure only the two printed hash values as host environment variables
    `VAULT_LOUIE_TOKEN_SHA256` and `VAULT_ARIEL_TOKEN_SHA256`. Deploy/use HTTPS.
 3. In person, give Ariel only her own access code and the same shared random encryption key.
    Keep Louie's access code separate. On each phone, triple-tap the heart on the home
-   screen, enter the two codes, and continue. The access code determines the sender role;
+   screen, paste the complete setup code (or enter the two individual codes), and continue. The access code determines the sender role;
    it is not based on a name chosen by the user.
 4. Tap Create passkey, verify yourself with the platform prompt (e.g. Face ID),
    then tap Confirm passkey and verify again. The vault writes its encrypted local
