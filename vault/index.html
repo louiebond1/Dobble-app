@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#151117">
+  <title>Private</title>
+  <link rel="stylesheet" href="/private-vault/vault.css">
+  <script defer src="/private-vault/vault-crypto.js"></script>
+  <script defer src="/private-vault/vault-ui.js"></script>
+</head>
+<body>
+  <main class="vault">
+    <header class="topbar">
+      <a href="/" class="back" aria-label="Back to home"><span aria-hidden="true" class="chevron">‹</span> Games</a>
+      <span class="topbar-title">Just us.</span>
+      <button id="lock" class="top-lock" type="button" hidden><span class="mini-lock" aria-hidden="true"></span> Lock</button>
+    </header>
+    <section id="locked" class="unlock">
+      <div class="vault-mark" aria-hidden="true"><span>L</span><strong>♥</strong><span>A</span></div>
+      <h1>Just us.</h1>
+      <p id="intro" class="intro">Unlock your private conversation.</p>
+      <div class="secure-note"><span class="mini-lock" aria-hidden="true"></span> End-to-end encrypted</div>
+      <form id="unlockForm" class="auth-card" hidden>
+        <div class="face-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><span>• •</span><span class="face-mouth"></span></div>
+        <button type="submit" class="primary">Unlock with Face ID / passkey</button>
+        <p class="hint">Your device verifies you. No face data is shared with this app.</p>
+        <button type="button" id="forget" class="quiet">Remove vault from this device</button>
+      </form>
+      <form id="setupForm" class="auth-card" hidden>
+        <label for="token">Your personal access code</label>
+        <input id="token" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="43" placeholder="Enter your private code" required>
+        <label for="secret">Shared encryption key</label>
+        <input id="secret" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="43" placeholder="Enter the key you both share" required>
+        <p class="hint">You'll only need these codes for setup or recovery. Your passkey protects them on this device.</p>
+        <button type="submit" class="primary">Continue</button>
+        <button type="button" id="openProvision" class="quiet provision-link">First time for both of you? Generate codes</button>
+      </form>
+      <section id="provisionPanel" class="auth-card provision-panel" hidden aria-label="Generate private setup codes">
+        <h2>Set up your vault</h2>
+        <p class="hint">Generate codes on this phone. They're never sent to the server. Write down or securely store all three codes before leaving this screen.</p>
+        <button class="primary" type="button" id="generateCodes">Generate private codes</button>
+        <div id="generatedCodes" hidden>
+          <p class="notice">Keep these three codes private. Give Ariel only her own access code and the shared key, in person.</p>
+          <div class="code-field"><label for="generatedLouie">Louie's access code</label><input id="generatedLouie" type="text" readonly autocomplete="off"></div>
+          <div class="code-field"><label for="generatedAriel">Ariel's access code</label><input id="generatedAriel" type="text" readonly autocomplete="off"></div>
+          <div class="code-field"><label for="generatedShared">Shared encryption key</label><input id="generatedShared" type="text" readonly autocomplete="off"></div>
+          <div class="hash-section">
+            <label for="generatedHashes">Hosting setup hashes (safe to share)</label>
+            <p class="hint">Only copy the two hashes below for the hosting setup. Never share the three codes above.</p>
+            <textarea id="generatedHashes" readonly rows="5" spellcheck="false"></textarea>
+            <button class="secondary" type="button" id="copyHashes">Copy hosting hashes</button>
+            <p id="copyStatus" class="hint" role="status"></p>
+          </div>
+        </div>
+        <button type="button" id="closeProvision" class="quiet">Back to device setup</button>
+      </section>
+      <div id="enrolPasskey" class="auth-card passkey-step" hidden>
+        <div class="face-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><span>• •</span><span class="face-mouth"></span></div>
+        <p class="hint" id="enrolHint">Create a passkey using your device's authentication.</p>
+        <button type="button" id="createPasskey" class="primary">Create passkey</button>
+        <button type="button" id="confirmPasskey" class="primary" hidden>Confirm passkey</button>
+        <button type="button" id="cancelEnrol" class="quiet">Cancel setup</button>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </section>
+    <section id="conversation" hidden>
+      <div class="conversation-heading">
+        <div class="partner-avatar" id="partnerInitial" aria-hidden="true"></div>
+        <div class="partner-info"><h1 id="partnerName"></h1><p id="identity"></p></div>
+        <span class="chat-lock" aria-label="Encrypted conversation"><span class="mini-lock" aria-hidden="true"></span></span>
+      </div>
+      <p id="chatStatus" class="status" role="status"></p>
+      <div id="messages" class="messages" aria-label="Conversation" aria-live="polite"></div>
+      <footer class="chat-footer">
+        <form id="compose" class="compose">
+          <label class="sr-only" for="message">Message</label>
+          <textarea id="message" rows="1" maxlength="1800" placeholder="Write a message" autocomplete="off" autocapitalize="sentences"></textarea>
+          <button type="submit" class="send" id="send" aria-label="Send encrypted message" disabled><span aria-hidden="true">↑</span></button>
+        </form>
+        <p class="bottom-note"><span class="mini-lock" aria-hidden="true"></span> Locks when you leave or after 90 seconds.</p>
+      </footer>
+    </section>
+  </main>
+</body>
+</html>
