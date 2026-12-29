@@ -2,10 +2,11 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const C = window.VaultCrypto;
-  const STORAGE = 'dobble-vault-device-v1';
+  const STORAGE = 'dobble-vault-device-v2';
+  const OLD_STORAGE = 'dobble-vault-device-v1';
   const idleMs = 90000;
   let active = null, generation = 0, pending = false, timer = null, poll = null, busy = false, last = null, controller = null;
-  let unlockFailures = 0, nextAttempt = 0;
+  let enrolment = null;
   const seen = new Set();
   function record() {
     const value = localStorage.getItem(STORAGE);
@@ -17,17 +18,24 @@
     generation++;
     if (controller) controller.abort();
     clearInterval(poll); clearTimeout(timer);
-    active = null; controller = null; pending = false; busy = false; last = null; seen.clear();
+    active = null; enrolment = null; controller = null; pending = false; busy = false; last = null; seen.clear();
     $('messages').replaceChildren(); $('message').value = '';
-    $('password').value = ''; $('setupForm').reset(); $('compose').reset();
+    $('setupForm').reset(); $('compose').reset();
+    $('enrolPasskey').hidden = true; $('createPasskey').hidden = false; $('confirmPasskey').hidden = true;
+    $('createPasskey').disabled = false; $('confirmPasskey').disabled = false;
     $('identity').textContent = ''; chatStatus('');
     for (const btn of document.querySelectorAll('form button')) btn.disabled = false;
     $('conversation').hidden = true; $('lock').hidden = true; $('locked').hidden = false;
+    if (!window.isSecureContext || !C || !window.PublicKeyCredential || !navigator.credentials?.create || !navigator.credentials?.get) {
+      $('setupForm').hidden = true; $('unlockForm').hidden = true;
+      $('intro').textContent = 'This vault requires HTTPS and a device with passkey support.';
+      status('No password fallback is available.'); return;
+    }
     try {
       const configured = !!record();
       $('intro').textContent = configured ? 'Unlock your private conversation.' : 'Set up your private conversation on this device.';
       $('setupForm').hidden = configured; $('unlockForm').hidden = !configured;
-      status(message);
+      status(message || (!configured && localStorage.getItem(OLD_STORAGE) ? 'Re-enrol using your offline setup codes to upgrade to passkey protection.' : ''));
     } catch {
       $('setupForm').hidden = true; $('unlockForm').hidden = true;
       status('This browser cannot access the encrypted local vault.');
@@ -51,7 +59,7 @@
     return response.json();
   }
   function renewIdle() {
-    if (!active) return;
+    if (!active && !enrolment) return;
     clearTimeout(timer);
     timer = setTimeout(() => showLocked('Locked after inactivity.'), idleMs);
   }
@@ -122,45 +130,91 @@
     e.preventDefault();
     if (busy) return;
     const token = $('token').value.trim(), secret = $('secret').value.trim();
-    const password = $('newPassword').value, confirm = $('confirmPassword').value;
     if (!C.validSecret(token) || !C.validSecret(secret) || token === secret) { status('Enter the two distinct 43-character setup codes.'); return; }
-    if (password !== confirm || password.length < 16) { status('Use matching passwords of at least 16 characters.'); return; }
     const ticket = generation; busy = true; controller = new AbortController();
-    $('setupForm').reset(); $('setupForm').querySelector('button').disabled = true; status('Securing this device…');
+    $('setupForm').reset(); $('setupForm').querySelector('button').disabled = true; status('Checking setup…');
     try {
       const data = await request('history', token, {}, controller.signal); check(ticket);
       const bundle = { token, secret, role: data.role };
-      const stored = await C.wrap(password, bundle); check(ticket);
-      // Validate the shared key before saving the device configuration.
+      if (!['louie', 'ariel'].includes(bundle.role)) throw new Error('Access identity does not match.');
       if (data.messages.length) {
         const candidate = await C.importMessageKey(secret);
         let valid = false;
         for (const row of data.messages) { try { await C.decrypt(candidate, row); valid = true; break; } catch {} check(ticket); }
         if (!valid) throw new Error('The shared encryption key does not match this conversation.');
       }
-      check(ticket); localStorage.setItem(STORAGE, JSON.stringify(stored));
-      await enter(bundle, ticket, data);
+      check(ticket);
+      enrolment = { bundle, data, descriptor: null };
+      $('setupForm').hidden = true; $('enrolPasskey').hidden = false;
+      $('enrolHint').textContent = 'Create a passkey for your private vault. Your device will ask you to verify yourself.';
+      status(''); renewIdle();
     } catch (error) {
       if (ticket === generation) showLocked(error.message === 'Locked' ? '' : error.message);
     } finally { if (ticket === generation) { busy = false; $('setupForm').querySelector('button').disabled = false; } }
   });
+  $('createPasskey').addEventListener('click', async () => {
+    if (busy || !enrolment) return;
+    const ticket = generation; busy = true;
+    $('createPasskey').disabled = true; status('Creating passkey…'); renewIdle();
+    try {
+      // Invoke WebAuthn immediately inside a user gesture for Safari.
+      const value = await C.createPasskey(enrolment.bundle.role, controller.signal); check(ticket);
+      enrolment.descriptor = value;
+      $('createPasskey').hidden = true; $('confirmPasskey').hidden = false;
+      $('enrolHint').textContent = 'Confirm that your passkey can unlock the encryption keys.';
+      status('');
+    } catch (error) {
+      if (ticket === generation) status(error.name === 'NotAllowedError' ? 'Passkey creation was cancelled. Try again.' : error.message);
+    } finally { if (ticket === generation) { busy = false; $('createPasskey').disabled = false; } }
+  });
+  $('confirmPasskey').addEventListener('click', async () => {
+    if (busy || !enrolment?.descriptor) return;
+    const ticket = generation; busy = true; let prf = null, storedSuccessfully = false;
+    $('confirmPasskey').disabled = true; status('Confirming passkey…'); renewIdle();
+    try {
+      prf = await C.getPasskeySecret(enrolment.descriptor, controller.signal); check(ticket);
+      const stored = await C.wrapPasskey(prf, enrolment.descriptor, enrolment.bundle); check(ticket);
+      // A real PRF-backed key is required. No password or UI-only fallback.
+      const confirmed = await C.unwrapPasskey(prf, stored); check(ticket);
+      prf.fill(0); prf = null;
+      localStorage.setItem(STORAGE, JSON.stringify(stored));
+      storedSuccessfully = true;
+      localStorage.removeItem(OLD_STORAGE);
+      const data = enrolment.data;
+      enrolment = null;
+      await enter(confirmed, ticket, data);
+    } catch (error) {
+      if (ticket === generation) {
+        // Never persist a configuration if secure PRF confirmation fails.
+        if (storedSuccessfully) { showLocked('Passkey saved. Unlock again to open the conversation.'); return; }
+        status(error.name === 'NotAllowedError' ? 'Verification was cancelled. Try again.' : error.message);
+      }
+    } finally {
+      prf?.fill(0);
+      if (ticket === generation) { busy = false; $('confirmPasskey').disabled = false; }
+    }
+  });
+  $('cancelEnrol').addEventListener('click', () => showLocked());
   $('unlockForm').addEventListener('submit', async e => {
     e.preventDefault();
     if (busy) return;
-    if (Date.now() < nextAttempt) { status('Please wait before trying again.'); return; }
-    const password = $('password').value; $('password').value = '';
     const ticket = generation; busy = true; controller = new AbortController();
-    $('unlockForm').querySelector('button[type=submit]').disabled = true; status('Unlocking…');
+    $('unlockForm').querySelector('button[type=submit]').disabled = true; status('Waiting for your passkey…');
+    let prf = null;
     try {
-      let bundle;
-      try { bundle = await C.unwrap(password, record()); }
-      catch { unlockFailures++; nextAttempt = Date.now() + Math.min(30000, 500 * 2 ** Math.min(6, unlockFailures)); throw new Error('Incorrect password or damaged vault.'); }
-      check(ticket); unlockFailures = 0; nextAttempt = 0;
+      const stored = record();
+      // No server request or password prompt comes before the passkey.
+      prf = await C.getPasskeySecret(stored, controller.signal); check(ticket);
+      const bundle = await C.unwrapPasskey(prf, stored); check(ticket);
+      prf.fill(0); prf = null;
       const data = await request('history', bundle.token, {}, controller.signal); check(ticket);
       await enter(bundle, ticket, data);
     } catch (error) {
-      if (ticket === generation) showLocked(error.message === 'Locked' ? '' : error.message);
-    } finally { if (ticket === generation) { busy = false; $('unlockForm').querySelector('button[type=submit]').disabled = false; } }
+      if (ticket === generation) showLocked(error.name === 'NotAllowedError' ? 'Passkey verification was cancelled.' : error.message === 'Locked' ? '' : error.message);
+    } finally {
+      prf?.fill(0);
+      if (ticket === generation) { busy = false; $('unlockForm').querySelector('button[type=submit]').disabled = false; }
+    }
   });
   $('compose').addEventListener('submit', async e => {
     e.preventDefault();
@@ -180,14 +234,11 @@
   $('lock').addEventListener('click', () => showLocked());
   $('forget').addEventListener('click', () => {
     if (!confirm('Remove the encrypted setup from this device? You will need your setup codes again. Messages remain on the server, encrypted.')) return;
-    localStorage.removeItem(STORAGE); showLocked();
+    localStorage.removeItem(STORAGE); localStorage.removeItem(OLD_STORAGE); showLocked();
   });
   for (const event of ['pointerdown', 'keydown', 'input']) document.addEventListener(event, renewIdle, { passive: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) showLocked(); });
   window.addEventListener('pagehide', () => showLocked());
   window.addEventListener('pageshow', e => { if (e.persisted) showLocked(); });
-  if (!window.isSecureContext || !C) {
-    $('intro').textContent = 'This vault requires a secure HTTPS connection.';
-    status('No secrets can be entered on an insecure page.');
-  } else showLocked();
+  showLocked();
 })();

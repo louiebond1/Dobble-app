@@ -9,12 +9,21 @@ hosting variables, source code, chat, deployment logs or analytics.
 1. On a trusted local machine, run `node scripts/vault-provision.js` (not on the server).
 2. Configure only the two printed hash values as host environment variables
    `VAULT_LOUIE_TOKEN_SHA256` and `VAULT_ARIEL_TOKEN_SHA256`. Deploy/use HTTPS.
-3. On each phone, tap the heart at the top of the home screen three times within a second.
-   Enter your own access code, the same shared random encryption key (exchange in person),
-   and your own long unique password. Enter the codes manually on each phone. Keep an
-   offline recovery copy somewhere secure. Lost codes cannot be recovered from the host.
-4. Send a test message and confirm it decrypts on the other phone. Never begin with
-   sensitive content before verifying setup and commissioning a security review.
+3. In person, give Ariel only her own access code and the same shared random encryption key.
+   Keep Louie's access code separate. On each phone, triple-tap the heart on the home
+   screen, enter the two codes, and continue. The access code determines the sender role;
+   it is not based on a name chosen by the user.
+4. Tap Create passkey, verify yourself with the platform prompt (e.g. Face ID),
+   then tap Confirm passkey and verify again. The vault writes its encrypted local
+   credential bundle only after the WebAuthn PRF extension returns a valid secret
+   from that exact platform credential. No app password fallback is available.
+5. Next time, triple-tap and choose Unlock with Face ID / passkey. Your device
+   authenticates you before returning the PRF output. Send a test message and
+   confirm it decrypts on the other phone. Keep the setup codes offline somewhere
+   secure, because replacing or resetting a phone requires re-enrolment. The codes
+   are high-entropy bearer capabilities, not strictly single-use; revoke/rotate
+   a leaked access code immediately. Never begin with sensitive content before
+   verifying setup and commissioning a security review.
 
 Token rotation: replace the relevant SHA-256 hash on the host and remove/re-enrol
 that device with the new corresponding access token. Do not change the shared
@@ -26,15 +35,25 @@ encryption key while retaining old messages; migration/rekey is not implemented.
   not derived from a short password. The host holds only access-code hashes and
   ciphertext, IV, message ID and sender label. Sender/timing/length/traffic metadata
   can still be visible to the host.
-- Each device stores only an AES-GCM wrapped copy of its setup, using a local
-  password-derived key (PBKDF2-SHA256, unique random salt, 600,000 rounds). Use at least
-  six random words. It is possible to attack a copied wrapped bundle offline.
+- Each device stores only an AES-GCM wrapped copy of its setup, using a 256-bit
+  WebAuthn PRF output from its enrolled platform passkey, with HKDF-SHA256 context
+  separation, a unique random salt, and a fresh IV. User verification is required;
+  unsupported PRF, incorrect origin/RP/credential, or a missing UV flag fails closed.
+  No biometrics, raw PRF output, or plaintext credentials are persisted. The passkey
+  protects local credentials; it is not a server-side WebAuthn login. Apple may sync
+  passkeys or allow its device passcode fallback; websites can't enforce Face ID only.
+  The user verification proves control of the configured passkey, not the person's
+  real-world identity. The first setup must be performed by Ariel/Louie in person.
+  If a previous development preview used password wrapping, re-enrol with offline codes;
+  obsolete version-1 local records are removed after successful passkey setup.
 - No plaintext history, analytics, push notifications, third-party scripts, or
   cached message API responses. Lock on backgrounding, navigation or idle; JavaScript
   cannot promise physical memory erasure. Screen recording is not preventable in a PWA.
 - Authorization is a bearer capability per person, not hardware-bound. Do not copy
-  or share it. Only two credentials are accepted, but copies of a valid code
-  could be used on another device. No Face ID or device attestation in this web version.
+  or share it. Only two access credentials are accepted, but copies of a valid code
+  could be used on another device. This web implementation supports native passkey
+  prompts (including Face ID on compatible Apple devices), not exclusive biometric
+  authentication or server-verified hardware device attestation.
 - Not Signal, not independently audited, not forward-secret: compromise of the shared
   key exposes past and future ciphertext. A malicious hosting operator or same-origin
   compromised app/service-worker update could serve hostile JavaScript and steal secrets.

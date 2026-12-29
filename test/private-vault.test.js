@@ -22,18 +22,77 @@ test('only two distinct configured access tokens authenticate; role cannot be su
   assert.equal(authenticate('Bearer ' + louie, { ...env, VAULT_ARIEL_TOKEN_SHA256: hash(louie) }).status, 503);
 });
 
-test('device password protects only an encrypted local credential bundle', async () => {
+test('local credential bundle is encrypted by a 256-bit passkey PRF output, never a password', async () => {
   const bundle = { role: 'louie', token: code(), secret: code() };
-  const pass = 'seven random words are better';
-  const wrapped = await C.wrap(pass, bundle);
+  const descriptor = { credentialId: randomBytes(40).toString('base64url'), salt: code() };
+  const prf = new Uint8Array(randomBytes(32));
+  const wrapped = await C.wrapPasskey(prf, descriptor, bundle);
   const serialized = JSON.stringify(wrapped);
-  for (const value of [bundle.token, bundle.secret, pass]) assert.ok(!serialized.includes(value));
-  assert.deepEqual(await C.unwrap(pass, wrapped), bundle);
-  await assert.rejects(C.unwrap('a different password entirely', wrapped));
-  await assert.rejects(C.wrap('1234', bundle));
-  const other = await C.wrap(pass, bundle);
-  assert.notEqual(wrapped.salt, other.salt);
+  assert.equal(wrapped.v, 2);
+  for (const value of [bundle.token, bundle.secret, Buffer.from(prf).toString('base64url')]) assert.ok(!serialized.includes(value));
+  assert.deepEqual(await C.unwrapPasskey(prf, wrapped), bundle);
+  await assert.rejects(C.unwrapPasskey(new Uint8Array(randomBytes(32)), wrapped));
+  await assert.rejects(C.unwrapPasskey(prf, { ...wrapped, credentialId: randomBytes(40).toString('base64url') }));
+  await assert.rejects(C.unwrapPasskey(prf, { ...wrapped, v: 1 }));
+  await assert.rejects(C.wrapPasskey(new Uint8Array(5), descriptor, bundle));
+  const other = await C.wrapPasskey(prf, descriptor, bundle);
   assert.notEqual(wrapped.iv, other.iv);
+});
+
+function mockAuthenticator({ wrongOrigin = false, wrongId = false, noPRF = false, noUV = false, noUP = false, wrongRP = false, crossOrigin = false, unsupportedAtCreate = false } = {}) {
+  const id = Buffer.from(randomBytes(40));
+  const prf = randomBytes(32);
+  const origin = 'https://vault.example.test', rpId = 'vault.example.test';
+  let registrationSalt;
+  const env = {
+    origin, rpId,
+    credentials: {
+      async create({ publicKey }) {
+        assert.equal(publicKey.authenticatorSelection.authenticatorAttachment, 'platform');
+        assert.equal(publicKey.authenticatorSelection.userVerification, 'required');
+        assert.equal(publicKey.authenticatorSelection.residentKey, 'required');
+        registrationSalt = Buffer.from(publicKey.extensions.prf.eval.first);
+        return { type: 'public-key', rawId: id, authenticatorAttachment: 'platform',
+          response: { clientDataJSON: Buffer.from(JSON.stringify({ type: 'webauthn.create', origin, challenge: Buffer.from(publicKey.challenge).toString('base64url') })) },
+          getClientExtensionResults: () => ({ prf: { enabled: !unsupportedAtCreate } }) };
+      },
+      async get({ publicKey }) {
+        assert.equal(publicKey.userVerification, 'required');
+        assert.equal(publicKey.rpId, rpId);
+        assert.deepEqual(Buffer.from(publicKey.allowCredentials[0].id), id);
+        assert.deepEqual(Buffer.from(publicKey.extensions.prf.eval.first), registrationSalt);
+        const authenticatorData = Buffer.alloc(37);
+        createHash('sha256').update(wrongRP ? 'other.example.test' : rpId).digest().copy(authenticatorData);
+        authenticatorData[32] = (noUP ? 0 : 1) | (noUV ? 0 : 4);
+        return { type: 'public-key', rawId: wrongId ? randomBytes(40) : id, authenticatorAttachment: 'platform',
+          response: {
+            clientDataJSON: Buffer.from(JSON.stringify({ type: 'webauthn.get', origin: wrongOrigin ? 'https://other.example.test' : origin, crossOrigin, challenge: Buffer.from(publicKey.challenge).toString('base64url') })),
+            authenticatorData
+          },
+          getClientExtensionResults: () => noPRF ? {} : ({ prf: { results: { first: new Uint8Array(prf) } } }) };
+      }
+    }
+  };
+  return { env, prf };
+}
+
+test('enrolled passkey yields the same key only through required user verification', async () => {
+  const { env, prf } = mockAuthenticator();
+  const record = await C.createPasskey('ariel', undefined, env);
+  assert.equal(Buffer.from(record.salt, 'base64url').length, 32);
+  const output = await C.getPasskeySecret(record, undefined, env);
+  assert.deepEqual(Buffer.from(output), prf);
+  assert.deepEqual(Buffer.from(await C.getPasskeySecret(record, undefined, env)), prf);
+});
+
+test('passkey unlock fails closed without PRF, verification, matching credential, RP or origin', async () => {
+  for (const fault of ['noPRF', 'noUV', 'noUP', 'wrongId', 'wrongOrigin', 'wrongRP', 'crossOrigin']) {
+    const { env } = mockAuthenticator({ [fault]: true });
+    const record = await C.createPasskey('louie', undefined, env);
+    await assert.rejects(C.getPasskeySecret(record, undefined, env), fault);
+  }
+  const { env } = mockAuthenticator({ unsupportedAtCreate: true });
+  await assert.rejects(C.createPasskey('louie', undefined, env), /cannot securely protect/);
 });
 
 test('messages decrypt across devices; wrong key, modified sender, ID or ciphertext fail', async () => {
@@ -84,6 +143,9 @@ test('private transport is POST-only; vault credentials never enter public game 
   assert.match(home, /id="vaultHeart"/);
   assert.match(ui, /document\.addEventListener\('visibilitychange'/);
   assert.match(ui, /localStorage\.setItem\(STORAGE, JSON\.stringify\(stored\)\)/);
+  assert.match(ui, /C\.getPasskeySecret\(stored, controller\.signal\)/);
+  assert.match(ui, /C\.unwrapPasskey\(prf, stored\)/);
+  assert.doesNotMatch(ui, /C\.unwrap\(password/);
 });
 
 test('requires three quick heart taps, ignores slow taps', () => {

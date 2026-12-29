@@ -4,7 +4,6 @@
   const subtle = root.crypto.subtle;
   const enc = new TextEncoder();
   const dec = new TextDecoder('utf-8', { fatal: true });
-  const ITERATIONS = 600000;
   const random = n => root.crypto.getRandomValues(new Uint8Array(n));
   const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   function unb64(value, length) {
@@ -15,26 +14,92 @@
   }
   const aad = (role, id) => enc.encode('dobble-private-vault-v1:' + role + ':' + id);
   const validSecret = s => { try { unb64(s, 32); return true; } catch { return false; } };
-  async function passwordKey(password, salt) {
-    const material = await subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
-    return subtle.deriveKey({ name: 'PBKDF2', salt, iterations: ITERATIONS, hash: 'SHA-256' }, material,
-      { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  // PRF is a WebAuthn authenticator extension, not a biometric API. The
+  // system (e.g. Face ID) verifies the user and a high-entropy secret is
+  // returned only for the enrolled credential. Nothing biometric is stored.
+  function validBundle(bundle) {
+    return bundle && ['louie', 'ariel'].includes(bundle.role) &&
+      validSecret(bundle.token) && validSecret(bundle.secret) && bundle.token !== bundle.secret;
   }
-  async function wrap(password, bundle) {
-    if (typeof password !== 'string' || password.length < 16 || password.length > 256) throw new Error('Use a long, unique password (16+ characters).');
-    const salt = random(16), iv = random(12);
-    const key = await passwordKey(password, salt);
-    const ciphertext = await subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode('dobble-vault-local-v1') },
+  function descriptor(value) {
+    if (!value || typeof value.credentialId !== 'string' || value.credentialId.length > 1400) throw new Error('Invalid passkey record.');
+    const id = unb64(value.credentialId);
+    if (!id.length || id.length > 1024) throw new Error('Invalid passkey record.');
+    return { id, salt: unb64(value.salt, 32) };
+  }
+  function validateClientData(credential, challenge, kind, origin) {
+    if (!credential || credential.type !== 'public-key' || !credential.rawId || !credential.response) throw new Error('No usable passkey was returned.');
+    const data = JSON.parse(dec.decode(credential.response.clientDataJSON));
+    if (data.type !== kind || data.challenge !== b64(challenge) || data.origin !== origin ||
+        data.crossOrigin === true || (data.topOrigin && data.topOrigin !== origin)) throw new Error('Passkey verification failed.');
+  }
+  function platform() {
+    if (!root.isSecureContext || !root.PublicKeyCredential || !root.navigator?.credentials?.create ||
+        !root.navigator?.credentials?.get || !root.location?.hostname) throw new Error('A secure browser with passkey support is required.');
+    return { credentials: root.navigator.credentials, origin: root.location.origin, rpId: root.location.hostname };
+  }
+  // Optional environment argument makes authenticator behavior testable
+  // without pretending that a real device or Face ID was exercised.
+  async function createPasskey(role, signal, env = platform()) {
+    if (!['louie', 'ariel'].includes(role)) throw new Error('Invalid identity.');
+    const challenge = random(32), salt = random(32);
+    const cred = await env.credentials.create({ signal, publicKey: {
+      challenge,
+      rp: { id: env.rpId, name: 'Our Favourite Things' },
+      user: { id: random(32), name: role + '-private-vault', displayName: role === 'louie' ? 'Louie' : 'Ariel' },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'required', userVerification: 'required' },
+      attestation: 'none', timeout: 60000, extensions: { prf: { eval: { first: salt } } }
+    } });
+    validateClientData(cred, challenge, 'webauthn.create', env.origin);
+    if (cred.authenticatorAttachment && cred.authenticatorAttachment !== 'platform') throw new Error('Use a passkey on this device.');
+    if (cred.getClientExtensionResults()?.prf?.enabled === false) throw new Error('This passkey cannot securely protect vault data.');
+    const result = { credentialId: b64(cred.rawId), salt: b64(salt) };
+    descriptor(result);
+    return result;
+  }
+  async function getPasskeySecret(value, signal, env = platform()) {
+    const { id, salt } = descriptor(value);
+    const challenge = random(32);
+    const cred = await env.credentials.get({ signal, publicKey: {
+      challenge, rpId: env.rpId,
+      allowCredentials: [{ type: 'public-key', id, transports: ['internal'] }],
+      userVerification: 'required', timeout: 60000,
+      extensions: { prf: { eval: { first: salt } } }
+    } });
+    validateClientData(cred, challenge, 'webauthn.get', env.origin);
+    if (b64(cred.rawId) !== value.credentialId) throw new Error('This is not the enrolled passkey.');
+    if (cred.authenticatorAttachment && cred.authenticatorAttachment !== 'platform') throw new Error('Use the enrolled platform passkey.');
+    const auth = new Uint8Array(cred.response.authenticatorData);
+    const rpHash = new Uint8Array(await subtle.digest('SHA-256', enc.encode(env.rpId)));
+    if (auth.length < 37 || rpHash.some((byte, i) => byte !== auth[i]) ||
+        (auth[32] & 0x05) !== 0x05) throw new Error('Passkey user verification failed.');
+    const result = cred.getClientExtensionResults()?.prf?.results?.first;
+    if (!result || result.byteLength !== 32) throw new Error('This device does not support secure passkey encryption. The vault remains locked.');
+    return new Uint8Array(result);
+  }
+  async function localKey(prf, salt) {
+    if (!(prf instanceof Uint8Array) || prf.length !== 32) throw new Error('Invalid passkey secret.');
+    const material = await subtle.importKey('raw', prf, 'HKDF', false, ['deriveKey']);
+    return subtle.deriveKey({ name: 'HKDF', salt, hash: 'SHA-256', info: enc.encode('dobble-vault-local-wrap-v2') },
+      material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  const localAAD = value => enc.encode('dobble-vault-local-v2:' + value.credentialId + ':' + value.salt);
+  async function wrapPasskey(prf, value, bundle) {
+    if (!validBundle(bundle)) throw new Error('Invalid local vault credentials.');
+    const { salt } = descriptor(value), iv = random(12), key = await localKey(prf, salt);
+    const ciphertext = await subtle.encrypt({ name: 'AES-GCM', iv, additionalData: localAAD(value) },
       key, enc.encode(JSON.stringify(bundle)));
-    return { v: 1, salt: b64(salt), iv: b64(iv), ciphertext: b64(ciphertext) };
+    return { v: 2, credentialId: value.credentialId, salt: value.salt, iv: b64(iv), ciphertext: b64(ciphertext) };
   }
-  async function unwrap(password, record) {
-    if (!record || record.v !== 1 || password.length > 256) throw new Error('Invalid local vault');
-    const key = await passwordKey(password, unb64(record.salt, 16));
-    const data = await subtle.decrypt({ name: 'AES-GCM', iv: unb64(record.iv, 12), additionalData: enc.encode('dobble-vault-local-v1') },
+  async function unwrapPasskey(prf, record) {
+    if (!record || record.v !== 2) throw new Error('Invalid local vault. Re-enrol with your offline setup codes.');
+    const { salt } = descriptor(record);
+    const key = await localKey(prf, salt);
+    const plaintext = await subtle.decrypt({ name: 'AES-GCM', iv: unb64(record.iv, 12), additionalData: localAAD(record) },
       key, unb64(record.ciphertext));
-    const bundle = JSON.parse(dec.decode(data));
-    if (!['louie', 'ariel'].includes(bundle.role) || !validSecret(bundle.token) || !validSecret(bundle.secret) || bundle.token === bundle.secret) throw new Error('Invalid local vault');
+    const bundle = JSON.parse(dec.decode(plaintext));
+    if (!validBundle(bundle)) throw new Error('Invalid local vault credentials.');
     return bundle;
   }
   async function importMessageKey(secret) {
@@ -56,7 +121,7 @@
     if (typeof obj.text !== 'string' || typeof obj.sentAt !== 'string' || !Number.isFinite(Date.parse(obj.sentAt))) throw new Error('Invalid message');
     return obj;
   }
-  const api = { validSecret, generateSecret: () => b64(random(32)), wrap, unwrap, importMessageKey, encrypt, decrypt };
+  const api = { validSecret, generateSecret: () => b64(random(32)), createPasskey, getPasskeySecret, wrapPasskey, unwrapPasskey, importMessageKey, encrypt, decrypt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.VaultCrypto = api;
 })(globalThis);

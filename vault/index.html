@@ -17,9 +17,8 @@
       <h1>Just us.</h1>
       <p id="intro">Unlock your private conversation.</p>
       <form id="unlockForm" hidden>
-        <label for="password">Your vault password</label>
-        <input id="password" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="256" required>
-        <button type="submit" class="primary">Unlock</button>
+        <button type="submit" class="primary">Unlock with Face ID / passkey</button>
+        <p class="hint">Your device verifies you. The vault never receives face data.</p>
         <button type="button" id="forget" class="quiet">Remove vault from this device</button>
       </form>
       <form id="setupForm" hidden>
@@ -27,13 +26,15 @@
         <input id="token" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="43" required>
         <label for="secret">Shared encryption key</label>
         <input id="secret" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="43" required>
-        <label for="newPassword">Your own long vault password</label>
-        <input id="newPassword" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" minlength="16" maxlength="256" required>
-        <label for="confirmPassword">Confirm your password</label>
-        <input id="confirmPassword" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" minlength="16" maxlength="256" required>
-        <p class="hint">Use a unique password with at least 16 characters. Six random words are better. Never share your access code.</p>
-        <button type="submit" class="primary">Set up this device</button>
+        <p class="hint">These codes are only needed for initial setup. Your passkey will protect them on this device.</p>
+        <button type="submit" class="primary">Continue</button>
       </form>
+      <div id="enrolPasskey" class="passkey-step" hidden>
+        <p class="hint" id="enrolHint">Create a passkey using your device's authentication.</p>
+        <button type="button" id="createPasskey" class="primary">Create passkey</button>
+        <button type="button" id="confirmPasskey" class="primary" hidden>Confirm passkey</button>
+        <button type="button" id="cancelEnrol" class="quiet">Cancel setup</button>
+      </div>
       <p id="status" class="status" role="status" aria-live="polite"></p>
     </section>
     <section id="conversation" hidden>
