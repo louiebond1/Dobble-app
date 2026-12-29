@@ -101,3 +101,12 @@ input:focus, textarea:focus { border-color: var(--accent); }
 @media (prefers-reduced-motion: no-preference) {
   .primary, .send, .secondary { transition: background-color 150ms ease, opacity 150ms ease; }
 }
+
+.pair-tools { flex-shrink: 0; padding: 12px 0 2px; border-bottom: 1px solid var(--line); }
+#inviteTools { display: grid; gap: 8px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); }
+#inviteTools p:first-child { margin: 0; font-size: 14px; font-weight: 650; }
+#inviteTools .primary { min-height: 44px; }
+#pairTools .quiet { width: 100%; }
+#chatCopyStatus:empty { display: none; }
+#chatCopyStatus { color: var(--accent); padding: 4px 0 9px; }
+#linkTitle { text-align: center; }
