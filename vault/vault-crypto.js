@@ -121,7 +121,14 @@
     if (typeof obj.text !== 'string' || typeof obj.sentAt !== 'string' || !Number.isFinite(Date.parse(obj.sentAt))) throw new Error('Invalid message');
     return obj;
   }
-  const api = { validSecret, generateSecret: () => b64(random(32)), createPasskey, getPasskeySecret, wrapPasskey, unwrapPasskey, importMessageKey, encrypt, decrypt };
+  // Local-only provisioning helper: generated secret values never leave
+  // this browser; only their access-token SHA-256 hashes go to the host.
+  async function generateSetupCodes() {
+    const louie = b64(random(32)), ariel = b64(random(32)), shared = b64(random(32));
+    const hash = async value => Array.from(new Uint8Array(await subtle.digest('SHA-256', enc.encode(value))), x => x.toString(16).padStart(2, '0')).join('');
+    return { louie, ariel, shared, louieHash: await hash(louie), arielHash: await hash(ariel) };
+  }
+  const api = { generateSetupCodes, validSecret, generateSecret: () => b64(random(32)), createPasskey, getPasskeySecret, wrapPasskey, unwrapPasskey, importMessageKey, encrypt, decrypt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.VaultCrypto = api;
 })(globalThis);

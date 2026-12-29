@@ -6,7 +6,7 @@
   const OLD_STORAGE = 'dobble-vault-device-v1';
   const idleMs = 90000;
   let active = null, generation = 0, pending = false, timer = null, poll = null, busy = false, last = null, controller = null;
-  let enrolment = null;
+  let enrolment = null, lastDay = null, provisioning = false;
   const seen = new Set();
   function record() {
     const value = localStorage.getItem(STORAGE);
@@ -18,13 +18,15 @@
     generation++;
     if (controller) controller.abort();
     clearInterval(poll); clearTimeout(timer);
-    active = null; enrolment = null; controller = null; pending = false; busy = false; last = null; seen.clear();
-    $('messages').replaceChildren(); $('message').value = '';
+    active = null; enrolment = null; controller = null; pending = false; busy = false; last = null; lastDay = null; seen.clear();
+    $('messages').replaceChildren(); $('message').value = ''; $('message').style.height = '';
     $('setupForm').reset(); $('compose').reset();
+    clearProvision();
     $('enrolPasskey').hidden = true; $('createPasskey').hidden = false; $('confirmPasskey').hidden = true;
     $('createPasskey').disabled = false; $('confirmPasskey').disabled = false;
-    $('identity').textContent = ''; chatStatus('');
+    $('identity').textContent = ''; $('partnerName').textContent = ''; $('partnerInitial').textContent = ''; chatStatus('');
     for (const btn of document.querySelectorAll('form button')) btn.disabled = false;
+    $('send').disabled = true;
     $('conversation').hidden = true; $('lock').hidden = true; $('locked').hidden = false;
     if (!window.isSecureContext || !C || !window.PublicKeyCredential || !navigator.credentials?.create || !navigator.credentials?.get) {
       $('setupForm').hidden = true; $('unlockForm').hidden = true;
@@ -59,23 +61,32 @@
     return response.json();
   }
   function renewIdle() {
-    if (!active && !enrolment) return;
+    if (!active && !enrolment && !provisioning) return;
     clearTimeout(timer);
-    timer = setTimeout(() => showLocked('Locked after inactivity.'), idleMs);
+    timer = setTimeout(() => showLocked('Locked after inactivity.'), provisioning ? 300000 : idleMs);
   }
   function render(row, content) {
     if (seen.has(row.id)) return;
     seen.add(row.id);
     $('messages').querySelector('.empty')?.remove();
+    const date = new Date(content.sentAt);
+    const day = date.toDateString();
+    if (day !== lastDay) {
+      const label = document.createElement('div'); label.className = 'day-label';
+      label.textContent = day === new Date().toDateString() ? 'Today' : date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+      $('messages').append(label); lastDay = day;
+    }
     const bubble = document.createElement('article');
     bubble.className = 'bubble' + (row.role === active.role ? ' mine' : '');
     const text = document.createElement('p'); text.textContent = content.text;
     const meta = document.createElement('small');
-    meta.textContent = (row.role === active.role ? 'You' : row.role === 'louie' ? 'Louie' : 'Ariel') + ' · ' + new Date(content.sentAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+    meta.textContent = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     bubble.append(text, meta); $('messages').append(bubble);
   }
   async function readRows(rows, key, ticket) {
     let failures = 0;
+    const messages = $('messages'), wasNearBottom = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 120;
+    const before = seen.size;
     for (const row of rows) {
       check(ticket);
       try { const msg = await C.decrypt(key, row); check(ticket); render(row, msg); }
@@ -84,10 +95,12 @@
     }
     if (failures) chatStatus('Some messages could not be authenticated and were not displayed.');
     if (!$('messages').childElementCount) {
-      const empty = document.createElement('div'); empty.className = 'empty'; empty.textContent = failures ? 'No authenticated messages to display.' : 'No messages yet.';
-      $('messages').append(empty);
+      const empty = document.createElement('div'); empty.className = 'empty';
+      const title = document.createElement('strong'); title.textContent = failures ? 'No authenticated messages' : 'It starts with you.';
+      const description = document.createElement('span'); description.textContent = failures ? 'Unauthenticated content is never shown.' : 'Leave a message for them to find whenever they open their vault.';
+      empty.append(title, description); $('messages').append(empty);
     }
-    $('messages').scrollTop = $('messages').scrollHeight;
+    if (seen.size !== before && (wasNearBottom || before === 0)) messages.scrollTop = messages.scrollHeight;
   }
   async function refresh(ticket) {
     if (!active || pending) return;
@@ -121,11 +134,55 @@
     check(ticket);
     active = { token: bundle.token, role: bundle.role, key };
     $('locked').hidden = true; $('conversation').hidden = false; $('lock').hidden = false;
-    $('identity').textContent = 'Louie & Ariel · ' + (bundle.role === 'louie' ? 'Louie' : 'Ariel');
+    const partner = bundle.role === 'louie' ? 'Ariel' : 'Louie';
+    $('partnerName').textContent = partner; $('partnerInitial').textContent = partner[0];
+    $('identity').textContent = 'End-to-end encrypted'; updateComposer();
     status(''); renewIdle();
     await readRows(data.messages, key, ticket); check(ticket);
     poll = setInterval(() => refresh(ticket), 5000);
   }
+  function clearProvision() {
+    provisioning = false;
+    $('provisionPanel').hidden = true;
+    $('generatedCodes').hidden = true;
+    $('generateCodes').disabled = false;
+    for (const id of ['generatedLouie', 'generatedAriel', 'generatedShared', 'generatedHashes']) $(id).value = '';
+    $('copyStatus').textContent = '';
+  }
+  $('openProvision').addEventListener('click', () => {
+    $('setupForm').reset(); $('setupForm').hidden = true;
+    $('provisionPanel').hidden = false; provisioning = true;
+    status(''); renewIdle();
+  });
+  $('closeProvision').addEventListener('click', () => {
+    if (!$('generatedCodes').hidden && !confirm('Have you securely saved all three private codes? This screen will clear them.')) return;
+    showLocked();
+  });
+  $('generateCodes').addEventListener('click', async () => {
+    if (!provisioning || !$('generatedCodes').hidden) return;
+    const ticket = generation;
+    $('generateCodes').disabled = true;
+    try {
+      const value = await C.generateSetupCodes(); check(ticket);
+      if (!provisioning) return;
+      $('generatedLouie').value = value.louie;
+      $('generatedAriel').value = value.ariel;
+      $('generatedShared').value = value.shared;
+      $('generatedHashes').value = 'VAULT_LOUIE_TOKEN_SHA256=' + value.louieHash + '\nVAULT_ARIEL_TOKEN_SHA256=' + value.arielHash;
+      $('generatedCodes').hidden = false; renewIdle();
+    } catch (error) {
+      if (ticket === generation) { $('generateCodes').disabled = false; status('Could not generate codes securely. Try again.'); }
+    }
+  });
+  $('copyHashes').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText($('generatedHashes').value);
+      $('copyStatus').textContent = 'Hosting hashes copied. The three private codes were not copied.';
+    } catch {
+      $('generatedHashes').focus(); $('generatedHashes').select();
+      $('copyStatus').textContent = 'Select and copy only these two hashes.';
+    }
+  });
   $('setupForm').addEventListener('submit', async e => {
     e.preventDefault();
     if (busy) return;
@@ -216,20 +273,28 @@
       if (ticket === generation) { busy = false; $('unlockForm').querySelector('button[type=submit]').disabled = false; }
     }
   });
+  function updateComposer() {
+    const input = $('message');
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+    $('send').disabled = !active || busy || !input.value.trim();
+  }
+  $('message').addEventListener('input', updateComposer);
   $('compose').addEventListener('submit', async e => {
     e.preventDefault();
     if (!active || busy) return;
     const text = $('message').value;
     if (!text.trim()) return;
     const ticket = generation, state = active;
-    busy = true; $('send').disabled = true; chatStatus('');
+    busy = true; updateComposer(); chatStatus('');
     try {
       const encrypted = await C.encrypt(state.key, state.role, text); check(ticket);
       await request('send', state.token, encrypted, controller.signal); check(ticket);
       if ($('message').value === text) $('message').value = '';
-      renewIdle(); await refresh(ticket);
+      updateComposer(); renewIdle(); await refresh(ticket);
+      if (ticket === generation) $('messages').scrollTop = $('messages').scrollHeight;
     } catch (error) { if (ticket === generation) chatStatus(error.message); }
-    finally { if (ticket === generation) { busy = false; $('send').disabled = false; } }
+    finally { if (ticket === generation) { busy = false; updateComposer(); } }
   });
   $('lock').addEventListener('click', () => showLocked());
   $('forget').addEventListener('click', () => {

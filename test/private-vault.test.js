@@ -22,6 +22,19 @@ test('only two distinct configured access tokens authenticate; role cannot be su
   assert.equal(authenticate('Bearer ' + louie, { ...env, VAULT_ARIEL_TOKEN_SHA256: hash(louie) }).status, 503);
 });
 
+test('on-device provisioning produces independent high-entropy codes and only matching hosting hashes', async () => {
+  const setup = await C.generateSetupCodes();
+  const codes = [setup.louie, setup.ariel, setup.shared];
+  assert.ok(codes.every(C.validSecret));
+  assert.equal(new Set(codes).size, 3);
+  assert.equal(setup.louieHash, hash(setup.louie));
+  assert.equal(setup.arielHash, hash(setup.ariel));
+  const env = { VAULT_LOUIE_TOKEN_SHA256: setup.louieHash, VAULT_ARIEL_TOKEN_SHA256: setup.arielHash };
+  assert.deepEqual(authenticate('Bearer ' + setup.louie, env), { role: 'louie' });
+  assert.deepEqual(authenticate('Bearer ' + setup.ariel, env), { role: 'ariel' });
+  assert.equal(authenticate('Bearer ' + setup.shared, env).status, 401);
+});
+
 test('local credential bundle is encrypted by a 256-bit passkey PRF output, never a password', async () => {
   const bundle = { role: 'louie', token: code(), secret: code() };
   const descriptor = { credentialId: randomBytes(40).toString('base64url'), salt: code() };

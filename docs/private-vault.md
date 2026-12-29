@@ -6,7 +6,10 @@ This vault stays fail-closed until distinct SHA-256 hashes of two independently 
 256-bit access codes are configured. Do not add the raw access codes or encryption key to
 hosting variables, source code, chat, deployment logs or analytics.
 
-1. On a trusted local machine, run `node scripts/vault-provision.js` (not on the server).
+1. Open the private vault, tap **First-time setup · Generate private codes**, then generate
+   the three codes locally. Save them securely before leaving the screen, which clears
+   the generated values on backgrounding. Copy only the two hosting hashes.
+   Alternatively, on a trusted local machine run `node scripts/vault-provision.js` (not on the server).
 2. Configure only the two printed hash values as host environment variables
    `VAULT_LOUIE_TOKEN_SHA256` and `VAULT_ARIEL_TOKEN_SHA256`. Deploy/use HTTPS.
 3. In person, give Ariel only her own access code and the same shared random encryption key.
