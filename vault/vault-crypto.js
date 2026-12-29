@@ -19,7 +19,11 @@
   // returned only for the enrolled credential. Nothing biometric is stored.
   function validBundle(bundle) {
     return bundle && ['louie', 'ariel'].includes(bundle.role) &&
-      validSecret(bundle.token) && validSecret(bundle.secret) && bundle.token !== bundle.secret;
+      validSecret(bundle.token) && validSecret(bundle.secret) && bundle.token !== bundle.secret &&
+      (bundle.claimToken === undefined || (validSecret(bundle.claimToken) && bundle.claimToken !== bundle.token && bundle.claimToken !== bundle.secret)) &&
+      (bundle.inviteToken === undefined || (bundle.role === 'louie' && validSecret(bundle.inviteToken) &&
+        ![bundle.token, bundle.secret, bundle.claimToken].includes(bundle.inviteToken))) &&
+      !(bundle.role === 'louie' && bundle.claimToken !== undefined && bundle.inviteToken === undefined);
   }
   function descriptor(value) {
     if (!value || typeof value.credentialId !== 'string' || value.credentialId.length > 1400) throw new Error('Invalid passkey record.');
@@ -123,10 +127,13 @@
   }
   // Local-only provisioning helper: generated secret values never leave
   // this browser; only their access-token SHA-256 hashes go to the host.
+  async function hashToken(value) {
+    if (!validSecret(value)) throw new Error('Invalid private code.');
+    return Array.from(new Uint8Array(await subtle.digest('SHA-256', enc.encode(value))), x => x.toString(16).padStart(2, '0')).join('');
+  }
   async function generateSetupCodes() {
     const louie = b64(random(32)), ariel = b64(random(32)), shared = b64(random(32));
-    const hash = async value => Array.from(new Uint8Array(await subtle.digest('SHA-256', enc.encode(value))), x => x.toString(16).padStart(2, '0')).join('');
-    return { louie, ariel, shared, louieHash: await hash(louie), arielHash: await hash(ariel) };
+    return { louie, ariel, shared, louieHash: await hashToken(louie), arielHash: await hashToken(ariel) };
   }
   function packSetupCode(token, secret) {
     if (!validSecret(token) || !validSecret(secret) || token === secret) throw new Error('Invalid setup codes.');
@@ -138,7 +145,7 @@
     if (parts.length !== 3 || parts[0] !== 'DOBBLE1' || !validSecret(parts[1]) || !validSecret(parts[2]) || parts[1] === parts[2]) throw new Error('Paste the complete private setup code.');
     return { token: parts[1], secret: parts[2] };
   }
-  const api = { packSetupCode, unpackSetupCode, generateSetupCodes, validSecret, generateSecret: () => b64(random(32)), createPasskey, getPasskeySecret, wrapPasskey, unwrapPasskey, importMessageKey, encrypt, decrypt };
+  const api = { hashToken, packSetupCode, unpackSetupCode, generateSetupCodes, validSecret, generateSecret: () => b64(random(32)), createPasskey, getPasskeySecret, wrapPasskey, unwrapPasskey, importMessageKey, encrypt, decrypt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.VaultCrypto = api;
 })(globalThis);
