@@ -28,30 +28,49 @@
         <button type="button" id="forget" class="quiet">Remove vault from this device</button>
       </form>
       <form id="setupForm" class="auth-card" hidden>
-        <label for="token">Your personal access code</label>
-        <input id="token" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="43" placeholder="Enter your private code" required>
-        <label for="secret">Shared encryption key</label>
-        <input id="secret" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="43" placeholder="Enter the key you both share" required>
-        <p class="hint">You'll only need these codes for setup or recovery. Your passkey protects them on this device.</p>
-        <button type="submit" class="primary">Continue</button>
+        <div id="combinedInput" class="setup-fields">
+          <label for="setupCode">Your private setup code</label>
+          <input id="setupCode" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="100" placeholder="Paste your complete setup code">
+          <p class="hint">One code contains everything you need to set up this phone. Keep it private.</p>
+        </div>
+        <div id="individualInputs" class="setup-fields" hidden>
+          <label for="token">Your personal access code</label>
+          <input id="token" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="43" placeholder="Enter your private code">
+          <label for="secret">Shared encryption key</label>
+          <input id="secret" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="43" placeholder="Enter the key you both share">
+        </div>
+        <button type="submit" id="continueSetup" class="primary">Continue</button>
+        <button type="button" id="toggleSetup" class="quiet">I have two separate codes</button>
         <button type="button" id="openProvision" class="quiet provision-link">First time for both of you? Generate codes</button>
       </form>
       <section id="provisionPanel" class="auth-card provision-panel" hidden aria-label="Generate private setup codes">
         <h2>Set up your vault</h2>
-        <p class="hint">Generate codes on this phone. They're never sent to the server. Write down or securely store all three codes before leaving this screen.</p>
+        <p class="hint">Generate the codes on this phone. Save them in a password manager before closing or refreshing this page. You can switch apps during setup for up to 10 minutes.</p>
         <button class="primary" type="button" id="generateCodes">Generate private codes</button>
         <div id="generatedCodes" hidden>
-          <p class="notice">Keep these three codes private. Give Ariel only her own access code and the shared key, in person.</p>
+          <p class="notice">These codes are private. Copy a single setup code for each person, or save all three recovery codes securely. Do not send any of these private codes to ChatGPT.</p>
+          <div class="copy-actions">
+            <button class="primary" type="button" id="copyLouieSetup">Copy Louie's setup code</button>
+            <button class="secondary" type="button" id="copyArielSetup">Copy Ariel's setup code</button>
+            <button class="secondary" type="button" id="copyRecovery">Copy all three private recovery codes</button>
+            <p class="hint">Paste each person's setup code into their own phone. Use a password manager for recovery. Clipboard contents may sync to other devices.</p>
+            <textarea id="copyFallback" class="copy-fallback" readonly rows="4" spellcheck="false" aria-label="Private code to copy manually" hidden></textarea>
+            <p id="copyStatus" class="hint" role="status"></p>
+          </div>
+          <details class="individual-codes">
+            <summary>View individual private codes</summary>
           <div class="code-field"><label for="generatedLouie">Louie's access code</label><input id="generatedLouie" type="text" readonly autocomplete="off"></div>
           <div class="code-field"><label for="generatedAriel">Ariel's access code</label><input id="generatedAriel" type="text" readonly autocomplete="off"></div>
           <div class="code-field"><label for="generatedShared">Shared encryption key</label><input id="generatedShared" type="text" readonly autocomplete="off"></div>
+          </details>
           <div class="hash-section">
             <label for="generatedHashes">Hosting setup hashes (safe to share)</label>
-            <p class="hint">Only copy the two hashes below for the hosting setup. Never share the three codes above.</p>
+            <p class="hint">Only these two hashes are safe to send for hosting activation. Your private setup codes will stay available while you switch apps.</p>
             <textarea id="generatedHashes" readonly rows="5" spellcheck="false"></textarea>
             <button class="secondary" type="button" id="copyHashes">Copy hosting hashes</button>
-            <p id="copyStatus" class="hint" role="status"></p>
+            <p id="hashCopyStatus" class="hint" role="status"></p>
           </div>
+          <button class="secondary" type="button" id="useLouieSetup">Use Louie's code on this phone</button>
         </div>
         <button type="button" id="closeProvision" class="quiet">Back to device setup</button>
       </section>
