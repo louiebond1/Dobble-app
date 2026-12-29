@@ -4,9 +4,9 @@
   const C = window.VaultCrypto;
   const STORAGE = 'dobble-vault-device-v2';
   const OLD_STORAGE = 'dobble-vault-device-v1';
-  const idleMs = 90000;
+  const idleMs = 90000, setupIdleMs = 600000;
   let active = null, generation = 0, pending = false, timer = null, poll = null, busy = false, last = null, controller = null;
-  let enrolment = null, lastDay = null, provisioning = false;
+  let enrolment = null, lastDay = null, provisioning = false, setupDeadline = 0, setupCovered = false;
   const seen = new Set();
   function record() {
     const value = localStorage.getItem(STORAGE);
@@ -20,7 +20,8 @@
     clearInterval(poll); clearTimeout(timer);
     active = null; enrolment = null; controller = null; pending = false; busy = false; last = null; lastDay = null; seen.clear();
     $('messages').replaceChildren(); $('message').value = ''; $('message').style.height = '';
-    $('setupForm').reset(); $('compose').reset();
+    setupDeadline = 0; setupCovered = false;
+    $('setupForm').reset(); setInputMode(false); $('compose').reset();
     clearProvision();
     $('enrolPasskey').hidden = true; $('createPasskey').hidden = false; $('confirmPasskey').hidden = true;
     $('createPasskey').disabled = false; $('confirmPasskey').disabled = false;
@@ -60,10 +61,28 @@
     }
     return response.json();
   }
+  function setupHasDraft() {
+    return !active && !enrolment && (provisioning || (!$('setupForm').hidden &&
+      !!($('setupCode').value || $('token').value || $('secret').value)));
+  }
+  function setInputMode(separate) {
+    $('individualInputs').hidden = !separate; $('combinedInput').hidden = separate;
+    $('toggleSetup').textContent = separate ? 'I have one complete setup code' : 'I have two separate codes';
+  }
+  function expireSetup() {
+    showLocked('For your privacy, setup codes were cleared after 10 minutes. Use your saved codes to continue.');
+  }
   function renewIdle() {
-    if (!active && !enrolment && !provisioning) return;
-    clearTimeout(timer);
-    timer = setTimeout(() => showLocked('Locked after inactivity.'), provisioning ? 300000 : idleMs);
+    if (active || enrolment) {
+      setupDeadline = 0;
+      clearTimeout(timer); timer = setTimeout(() => showLocked('Locked after inactivity.'), idleMs);
+    } else if (setupHasDraft()) {
+      if (!setupDeadline) {
+        setupDeadline = Date.now() + setupIdleMs;
+        clearTimeout(timer); timer = setTimeout(expireSetup, setupIdleMs);
+      }
+      if (Date.now() >= setupDeadline) expireSetup();
+    }
   }
   function render(row, content) {
     if (seen.has(row.id)) return;
@@ -146,11 +165,13 @@
     $('provisionPanel').hidden = true;
     $('generatedCodes').hidden = true;
     $('generateCodes').disabled = false;
-    for (const id of ['generatedLouie', 'generatedAriel', 'generatedShared', 'generatedHashes']) $(id).value = '';
-    $('copyStatus').textContent = '';
+    for (const id of ['generatedLouie', 'generatedAriel', 'generatedShared', 'generatedHashes', 'copyFallback']) $(id).value = '';
+    $('copyFallback').hidden = true;
+    $('provisionPanel').querySelector('details').open = false;
+    $('copyStatus').textContent = ''; $('hashCopyStatus').textContent = '';
   }
   $('openProvision').addEventListener('click', () => {
-    $('setupForm').reset(); $('setupForm').hidden = true;
+    $('setupForm').reset(); setInputMode(false); $('setupForm').hidden = true;
     $('provisionPanel').hidden = false; provisioning = true;
     status(''); renewIdle();
   });
@@ -174,22 +195,64 @@
       if (ticket === generation) { $('generateCodes').disabled = false; status('Could not generate codes securely. Try again.'); }
     }
   });
-  $('copyHashes').addEventListener('click', async () => {
+  function generatedPair(role) {
+    return C.packSetupCode($(role === 'louie' ? 'generatedLouie' : 'generatedAriel').value, $('generatedShared').value);
+  }
+  async function copyValue(value, message, privateValue = false) {
+    if (!provisioning || $('generatedCodes').hidden || Date.now() >= setupDeadline) return;
+    const ticket = generation, feedback = privateValue ? $('copyStatus') : $('hashCopyStatus');
+    feedback.textContent = '';
+    $('copyFallback').value = ''; $('copyFallback').hidden = true;
     try {
-      await navigator.clipboard.writeText($('generatedHashes').value);
-      $('copyStatus').textContent = 'Hosting hashes copied. The three private codes were not copied.';
+      await navigator.clipboard.writeText(value);
+      if (ticket === generation) feedback.textContent = message;
     } catch {
-      $('generatedHashes').focus(); $('generatedHashes').select();
-      $('copyStatus').textContent = 'Select and copy only these two hashes.';
+      if (ticket !== generation) return;
+      const fallback = $('copyFallback');
+      const field = privateValue ? fallback : $('generatedHashes');
+      if (privateValue) { fallback.value = value; fallback.hidden = false; }
+      field.focus(); field.select(); field.setSelectionRange(0, field.value.length);
+      feedback.textContent = privateValue ? 'Select and copy this private code manually. Keep it in your password manager.' : 'Select and copy only these two hosting hashes.';
     }
+  }
+  $('copyLouieSetup').addEventListener('click', () => copyValue(generatedPair('louie'), "Louie's complete setup code copied. Save it privately.", true));
+  $('copyArielSetup').addEventListener('click', () => copyValue(generatedPair('ariel'), "Ariel's complete setup code copied. Give it to her privately.", true));
+  $('copyRecovery').addEventListener('click', () => copyValue(
+    "Louie's access code: " + $('generatedLouie').value + "\nAriel's access code: " + $('generatedAriel').value + "\nShared encryption key: " + $('generatedShared').value,
+    'All three private recovery codes copied. Save them in a password manager, not in chat.', true));
+  $('copyHashes').addEventListener('click', () => copyValue($('generatedHashes').value, 'Hosting hashes copied. No private codes were copied.'));
+  $('useLouieSetup').addEventListener('click', () => {
+    if (!provisioning || Date.now() >= setupDeadline) return;
+    if (!confirm('Have you saved both private setup codes and copied the hosting hashes? The generation screen will close.')) return;
+    const packed = generatedPair('louie');
+    clearProvision(); setInputMode(false); $('setupCode').value = packed; $('setupForm').hidden = false;
+    status('Your setup code is ready. Continue once hosting has been activated.'); renewIdle();
+  });
+  $('toggleSetup').addEventListener('click', () => {
+    const separate = $('individualInputs').hidden;
+    try {
+      if (separate && $('setupCode').value) {
+        const pair = C.unpackSetupCode($('setupCode').value);
+        $('token').value = pair.token; $('secret').value = pair.secret; $('setupCode').value = '';
+      } else if (!separate && $('token').value && $('secret').value) {
+        $('setupCode').value = C.packSetupCode($('token').value.trim(), $('secret').value.trim());
+        $('token').value = ''; $('secret').value = '';
+      }
+    } catch {}
+    setInputMode(separate);
   });
   $('setupForm').addEventListener('submit', async e => {
     e.preventDefault();
     if (busy) return;
-    const token = $('token').value.trim(), secret = $('secret').value.trim();
-    if (!C.validSecret(token) || !C.validSecret(secret) || token === secret) { status('Enter the two distinct 43-character setup codes.'); return; }
+    let token, secret;
+    try {
+      if ($('individualInputs').hidden) ({ token, secret } = C.unpackSetupCode($('setupCode').value));
+      else { token = $('token').value.trim(); secret = $('secret').value.trim(); C.packSetupCode(token, secret); }
+    } catch (error) { status(error.message); return; }
+    renewIdle();
+    if (!setupHasDraft()) return;
     const ticket = generation; busy = true; controller = new AbortController();
-    $('setupForm').reset(); $('setupForm').querySelector('button').disabled = true; status('Checking setup…');
+    $('continueSetup').disabled = true; status('Checking setup…');
     try {
       const data = await request('history', token, {}, controller.signal); check(ticket);
       const bundle = { token, secret, role: data.role };
@@ -202,12 +265,16 @@
       }
       check(ticket);
       enrolment = { bundle, data, descriptor: null };
+      $('setupForm').reset(); clearProvision(); setupDeadline = 0;
       $('setupForm').hidden = true; $('enrolPasskey').hidden = false;
       $('enrolHint').textContent = 'Create a passkey for your private vault. Your device will ask you to verify yourself.';
       status(''); renewIdle();
     } catch (error) {
-      if (ticket === generation) showLocked(error.message === 'Locked' ? '' : error.message);
-    } finally { if (ticket === generation) { busy = false; $('setupForm').querySelector('button').disabled = false; } }
+      if (ticket === generation) {
+        if (error.message === 'Locked') showLocked();
+        else status(error.message);
+      }
+    } finally { if (ticket === generation) { busy = false; $('continueSetup').disabled = false; } }
   });
   $('createPasskey').addEventListener('click', async () => {
     if (busy || !enrolment) return;
@@ -302,7 +369,18 @@
     localStorage.removeItem(STORAGE); localStorage.removeItem(OLD_STORAGE); showLocked();
   });
   for (const event of ['pointerdown', 'keydown', 'input']) document.addEventListener(event, renewIdle, { passive: true });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) showLocked(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      // Only pre-authentication setup drafts get a short, memory-only grace
+      // period. The conversation and enrolled credentials still lock immediately.
+      if (setupHasDraft() && !busy && setupDeadline > Date.now()) {
+        setupCovered = true; $('locked').hidden = true;
+      } else showLocked();
+    } else if (setupCovered) {
+      if (Date.now() >= setupDeadline) expireSetup();
+      else { setupCovered = false; $('locked').hidden = false; }
+    }
+  });
   window.addEventListener('pagehide', () => showLocked());
   window.addEventListener('pageshow', e => { if (e.persisted) showLocked(); });
   showLocked();
