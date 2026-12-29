@@ -27,6 +27,17 @@
         <p class="hint">Your device verifies you. No face data is shared with this app.</p>
         <button type="button" id="forget" class="quiet">Remove vault from this device</button>
       </form>
+      <section id="welcomePanel" class="auth-card passkey-step" hidden>
+        <p class="hint">Open your private setup invitation on this phone. After setup, just unlock with your passkey.</p>
+        <button id="openRecovery" type="button" class="secondary">Restore an existing vault</button>
+      </section>
+      <section id="linkPanel" class="auth-card passkey-step" hidden>
+        <div class="face-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><span>• •</span><span class="face-mouth"></span></div>
+        <h2 id="linkTitle"></h2>
+        <p id="linkHint" class="hint"></p>
+        <button id="startLink" type="button" class="primary">Set up with Face ID / passkey</button>
+        <button id="cancelLink" type="button" class="quiet">Cancel</button>
+      </section>
       <form id="setupForm" class="auth-card" hidden>
         <div id="combinedInput" class="setup-fields">
           <label for="setupCode">Your private setup code</label>
@@ -41,7 +52,8 @@
         </div>
         <button type="submit" id="continueSetup" class="primary">Continue</button>
         <button type="button" id="toggleSetup" class="quiet">I have two separate codes</button>
-        <button type="button" id="openProvision" class="quiet provision-link">First time for both of you? Generate codes</button>
+        <button type="button" id="openProvision" class="quiet provision-link">Advanced: manual setup</button>
+        <button type="button" id="closeRecovery" class="quiet">Back</button>
       </form>
       <section id="provisionPanel" class="auth-card provision-panel" hidden aria-label="Generate private setup codes">
         <h2>Set up your vault</h2>
@@ -89,6 +101,16 @@
         <div class="partner-info"><h1 id="partnerName"></h1><p id="identity"></p></div>
         <span class="chat-lock" aria-label="Encrypted conversation"><span class="mini-lock" aria-hidden="true"></span></span>
       </div>
+      <section id="pairTools" class="pair-tools">
+        <div id="inviteTools" hidden>
+          <p>Invite Ariel to your private space.</p>
+          <button type="button" class="primary" id="copyInvite">Copy Ariel's one-time invite</button>
+          <p class="hint">Send it only to Ariel, privately. It stops working after she joins.</p>
+        </div>
+        <button type="button" class="quiet" id="copyOwnRecovery">Save my recovery code</button>
+        <textarea id="chatCopyFallback" class="copy-fallback" aria-label="Private code to copy manually" rows="3" readonly hidden></textarea>
+        <p id="chatCopyStatus" class="hint" role="status"></p>
+      </section>
       <p id="chatStatus" class="status" role="status"></p>
       <div id="messages" class="messages" aria-label="Conversation" aria-live="polite"></div>
       <footer class="chat-footer">
