@@ -35,6 +35,65 @@ test('on-device provisioning produces independent high-entropy codes and only ma
   assert.equal(authenticate('Bearer ' + setup.shared, env).status, 401);
 });
 
+test('a complete setup code copies both secrets together without changing them', () => {
+  const token = code(), secret = code(), packed = C.packSetupCode(token, secret);
+  assert.deepEqual(C.unpackSetupCode(packed), { token, secret });
+  assert.deepEqual(C.unpackSetupCode('  ' + packed + '  '), { token, secret });
+  assert.throws(() => C.unpackSetupCode(token));
+  assert.throws(() => C.packSetupCode(token, token));
+  assert.throws(() => C.unpackSetupCode(packed + '.extra'));
+});
+
+test('pre-auth setup survives app switching, but clears on expiration or navigation', async () => {
+  const vm = require('node:vm');
+  const elements = new Map(), docHandlers = {}, winHandlers = {}, clipboard = [];
+  let currentTime = 1000;
+  function elem(id) {
+    if (!elements.has(id)) elements.set(id, {
+      value: '', hidden: false, disabled: false, open: false, textContent: '', style: {}, handlers: {},
+      addEventListener(event, fn) { this.handlers[event] = fn; },
+      querySelector(selector) { return elem(id + selector); },
+      replaceChildren() {}, focus() {}, select() {}, setSelectionRange() {},
+      reset() { if (id === 'setupForm') for (const item of ['setupCode','token','secret']) elem(item).value = ''; }
+    });
+    return elements.get(id);
+  }
+  const doc = { hidden: false, getElementById: elem, querySelectorAll: () => [], addEventListener: (e, f) => docHandlers[e] = f };
+  const win = { VaultCrypto: C, isSecureContext: true, PublicKeyCredential: function(){}, addEventListener: (e, f) => winHandlers[e] = f };
+  const context = { window: win, document: doc, navigator: { credentials: { create(){}, get(){} }, clipboard: { writeText: async value => clipboard.push(value) } },
+    localStorage: { getItem: () => null, setItem() { throw Error('setup must not persist'); } },
+    Date: { now: () => currentTime }, clearTimeout(){}, clearInterval(){}, setTimeout(){return 1;}, setInterval(){return 1;}, confirm: () => true };
+  vm.runInNewContext(readFileSync(path.join(__dirname, '../vault/vault-ui.js'), 'utf8'), context);
+  elem('openProvision').handlers.click();
+  await elem('generateCodes').handlers.click();
+  const access = elem('generatedLouie').value, shared = elem('generatedShared').value;
+  assert.ok(C.validSecret(access));
+  await elem('copyLouieSetup').handlers.click();
+  assert.deepEqual(C.unpackSetupCode(clipboard[0]), { token: access, secret: shared });
+  doc.hidden = true; docHandlers.visibilitychange();
+  assert.equal(elem('locked').hidden, true);
+  doc.hidden = false; docHandlers.visibilitychange();
+  assert.equal(elem('locked').hidden, false);
+  assert.equal(elem('generatedLouie').value, access);
+  await elem('copyHashes').handlers.click();
+  assert.ok(clipboard[1].includes('VAULT_LOUIE_TOKEN_SHA256='));
+  assert.ok(!clipboard[1].includes(access) && !clipboard[1].includes(shared));
+  elem('useLouieSetup').handlers.click();
+  const packed = elem('setupCode').value;
+  assert.deepEqual(C.unpackSetupCode(packed), { token: access, secret: shared });
+  doc.hidden = true; docHandlers.visibilitychange();
+  doc.hidden = false; docHandlers.visibilitychange();
+  assert.equal(elem('setupCode').value, packed);
+  doc.hidden = true; docHandlers.visibilitychange();
+  currentTime += 600001;
+  doc.hidden = false; docHandlers.visibilitychange();
+  assert.equal(elem('setupCode').value, '');
+  assert.equal(elem('generatedLouie').value, '');
+  elem('setupCode').value = packed; docHandlers.input();
+  winHandlers.pagehide();
+  assert.equal(elem('setupCode').value, '');
+});
+
 test('local credential bundle is encrypted by a 256-bit passkey PRF output, never a password', async () => {
   const bundle = { role: 'louie', token: code(), secret: code() };
   const descriptor = { credentialId: randomBytes(40).toString('base64url'), salt: code() };
