@@ -6,7 +6,7 @@
   const OLD_STORAGE = 'dobble-vault-device-v1';
   const idleMs = 90000, setupIdleMs = 600000;
   let active = null, generation = 0, pending = false, timer = null, poll = null, busy = false, last = null, controller = null;
-  let enrolment = null, lastDay = null, provisioning = false, setupDeadline = 0, setupCovered = false;
+  let enrolment = null, lastDay = null, provisioning = false, setupDeadline = 0, setupCovered = false, incomingLink = null;
   const seen = new Set();
   function record() {
     const value = localStorage.getItem(STORAGE);
@@ -20,12 +20,15 @@
     clearInterval(poll); clearTimeout(timer);
     active = null; enrolment = null; controller = null; pending = false; busy = false; last = null; lastDay = null; seen.clear();
     $('messages').replaceChildren(); $('message').value = ''; $('message').style.height = '';
-    setupDeadline = 0; setupCovered = false;
+    setupDeadline = 0; setupCovered = false; incomingLink = null;
     $('setupForm').reset(); setInputMode(false); $('compose').reset();
     clearProvision();
     $('enrolPasskey').hidden = true; $('createPasskey').hidden = false; $('confirmPasskey').hidden = true;
     $('createPasskey').disabled = false; $('confirmPasskey').disabled = false;
     $('identity').textContent = ''; $('partnerName').textContent = ''; $('partnerInitial').textContent = ''; chatStatus('');
+    $('welcomePanel').hidden = true; $('linkPanel').hidden = true;
+    $('inviteTools').hidden = true; $('chatCopyFallback').hidden = true; $('chatCopyFallback').value = ''; $('chatCopyStatus').textContent = '';
+    $('startLink').disabled = false;
     for (const btn of document.querySelectorAll('form button')) btn.disabled = false;
     $('send').disabled = true;
     $('conversation').hidden = true; $('lock').hidden = true; $('locked').hidden = false;
@@ -37,7 +40,7 @@
     try {
       const configured = !!record();
       $('intro').textContent = configured ? 'Unlock your private conversation.' : 'Set up your private conversation on this device.';
-      $('setupForm').hidden = configured; $('unlockForm').hidden = !configured;
+      $('setupForm').hidden = true; $('welcomePanel').hidden = configured; $('unlockForm').hidden = !configured;
       status(message || (!configured && localStorage.getItem(OLD_STORAGE) ? 'Re-enrol using your offline setup codes to upgrade to passkey protection.' : ''));
     } catch {
       $('setupForm').hidden = true; $('unlockForm').hidden = true;
@@ -54,6 +57,7 @@
       body: JSON.stringify(body), signal
     });
     if (!response.ok) {
+      if (route.startsWith('claim-')) throw new Error(response.status === 503 ? 'Setup is temporarily unavailable. Unlock again to retry.' : 'This invitation has expired, been used or is not valid.');
       if (response.status === 503) throw new Error('Vault unavailable or not yet provisioned.');
       if (response.status === 401) throw new Error('Access code denied.');
       if (response.status === 507) throw new Error('Vault storage is full. Nothing was deleted.');
@@ -62,7 +66,7 @@
     return response.json();
   }
   function setupHasDraft() {
-    return !active && !enrolment && (provisioning || (!$('setupForm').hidden &&
+    return !active && !enrolment && (incomingLink || provisioning || (!$('setupForm').hidden &&
       !!($('setupCode').value || $('token').value || $('secret').value)));
   }
   function setInputMode(separate) {
@@ -129,6 +133,7 @@
       const data = await request('history', state.token, { after: last }, controller.signal);
       check(ticket);
       if (data.role !== state.role) throw new Error('Identity changed');
+      if (data.paired) { state.invite = null; $('inviteTools').hidden = true; }
       await readRows(data.messages, state.key, ticket);
     } catch (error) {
       if (ticket === generation) {
@@ -151,7 +156,11 @@
       if (!valid) throw new Error('The shared encryption key does not match this conversation.');
     }
     check(ticket);
-    active = { token: bundle.token, role: bundle.role, key };
+    active = { token: bundle.token, role: bundle.role, key,
+      recovery: C.packSetupCode(bundle.token, bundle.secret),
+      invite: bundle.role === 'louie' && bundle.inviteToken && !data.paired ?
+        C.packSetupCode(bundle.inviteToken, bundle.secret) : null };
+    $('inviteTools').hidden = !active.invite;
     $('locked').hidden = true; $('conversation').hidden = false; $('lock').hidden = false;
     const partner = bundle.role === 'louie' ? 'Ariel' : 'Louie';
     $('partnerName').textContent = partner; $('partnerInitial').textContent = partner[0];
@@ -170,8 +179,68 @@
     $('provisionPanel').querySelector('details').open = false;
     $('copyStatus').textContent = ''; $('hashCopyStatus').textContent = '';
   }
+  $('openRecovery').addEventListener('click', () => {
+    $('welcomePanel').hidden = true; $('setupForm').hidden = false; status('');
+  });
+  $('closeRecovery').addEventListener('click', () => showLocked());
+  $('cancelLink').addEventListener('click', () => showLocked());
+  function readIncomingLink() {
+    const hash = window.location?.hash;
+    if (!hash) return;
+    // A fragment is never in an HTTP URL; remove it immediately from browser
+    // history, and never store plaintext pairing codes in storage.
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    try {
+      if (record()) { status('This phone already has a vault. Unlock it instead.'); return; }
+      if (hash.startsWith('#activate=')) {
+        const activation = hash.slice(10);
+        if (!C.validSecret(activation)) throw new Error('This setup invitation is invalid.');
+        incomingLink = { role: 'louie', activation };
+      } else if (hash.startsWith('#invite=')) {
+        const code = C.unpackSetupCode(hash.slice(8));
+        incomingLink = { role: 'ariel', activation: code.token, secret: code.secret };
+      } else return;
+      $('welcomePanel').hidden = true; $('setupForm').hidden = true; $('linkPanel').hidden = false;
+      $('linkTitle').textContent = incomingLink.role === 'louie' ? 'Hello, Louie.' : 'Hello, Ariel.';
+      $('linkHint').textContent = incomingLink.role === 'louie' ? 'Create your private vault. Then invite Ariel directly from the conversation.' : "Louie has invited you to your private conversation. Set up your passkey to join.";
+      status(''); renewIdle();
+    } catch (error) { showLocked(error.message); }
+  }
+  // The enrolment is stored encrypted FIRST. If a network request is lost,
+  // unlocking with the passkey can safely resume the same one-time claim.
+  async function finishPairing(bundle, prf, descriptor, ticket) {
+    if (!bundle.claimToken) return request('history', bundle.token, {}, controller.signal);
+    let claimError;
+    try {
+      const body = bundle.role === 'louie' ?
+        { louieHash: await C.hashToken(bundle.token), inviteHash: await C.hashToken(bundle.inviteToken) } :
+        { arielHash: await C.hashToken(bundle.token) };
+      check(ticket);
+      await request(bundle.role === 'louie' ? 'claim-owner' : 'claim-ariel', bundle.claimToken, body, controller.signal);
+    } catch (error) { check(ticket); claimError = error; }
+    let data;
+    try { data = await request('history', bundle.token, {}, controller.signal); }
+    catch (error) { throw claimError || error; }
+    check(ticket);
+    if (data.role !== bundle.role) throw new Error('Access identity does not match.');
+    delete bundle.claimToken;
+    const wrapped = await C.wrapPasskey(prf, descriptor, bundle); check(ticket);
+    localStorage.setItem(STORAGE, JSON.stringify(wrapped));
+    return data;
+  }
+  $('startLink').addEventListener('click', () => {
+    if (!incomingLink || busy || Date.now() >= setupDeadline) return;
+    const link = incomingLink; incomingLink = null;
+    const bundle = { role: link.role, token: C.generateSecret(), secret: link.secret || C.generateSecret(), claimToken: link.activation };
+    if (link.role === 'louie') bundle.inviteToken = C.generateSecret();
+    setupDeadline = 0; controller = new AbortController();
+    enrolment = { bundle, data: null, descriptor: null };
+    $('linkPanel').hidden = true; $('enrolPasskey').hidden = false;
+    $('enrolHint').textContent = 'Your device will ask you to create a passkey.';
+    beginPasskey(); // Native prompt directly in this click, not after a network await.
+  });
   $('openProvision').addEventListener('click', () => {
-    $('setupForm').reset(); setInputMode(false); $('setupForm').hidden = true;
+    $('setupForm').reset(); setInputMode(false); $('setupForm').hidden = true; $('welcomePanel').hidden = true;
     $('provisionPanel').hidden = false; provisioning = true;
     status(''); renewIdle();
   });
@@ -276,7 +345,7 @@
       }
     } finally { if (ticket === generation) { busy = false; $('continueSetup').disabled = false; } }
   });
-  $('createPasskey').addEventListener('click', async () => {
+  async function beginPasskey() {
     if (busy || !enrolment) return;
     const ticket = generation; busy = true;
     $('createPasskey').disabled = true; status('Creating passkey…'); renewIdle();
@@ -290,7 +359,8 @@
     } catch (error) {
       if (ticket === generation) status(error.name === 'NotAllowedError' ? 'Passkey creation was cancelled. Try again.' : error.message);
     } finally { if (ticket === generation) { busy = false; $('createPasskey').disabled = false; } }
-  });
+  }
+  $('createPasskey').addEventListener('click', beginPasskey);
   $('confirmPasskey').addEventListener('click', async () => {
     if (busy || !enrolment?.descriptor) return;
     const ticket = generation; busy = true; let prf = null, storedSuccessfully = false;
@@ -300,17 +370,17 @@
       const stored = await C.wrapPasskey(prf, enrolment.descriptor, enrolment.bundle); check(ticket);
       // A real PRF-backed key is required. No password or UI-only fallback.
       const confirmed = await C.unwrapPasskey(prf, stored); check(ticket);
-      prf.fill(0); prf = null;
       localStorage.setItem(STORAGE, JSON.stringify(stored));
       storedSuccessfully = true;
       localStorage.removeItem(OLD_STORAGE);
-      const data = enrolment.data;
+      const data = confirmed.claimToken ? await finishPairing(confirmed, prf, enrolment.descriptor, ticket) : enrolment.data;
+      prf.fill(0); prf = null;
       enrolment = null;
       await enter(confirmed, ticket, data);
     } catch (error) {
       if (ticket === generation) {
         // Never persist a configuration if secure PRF confirmation fails.
-        if (storedSuccessfully) { showLocked('Passkey saved. Unlock again to open the conversation.'); return; }
+        if (storedSuccessfully) { showLocked('Passkey saved. ' + error.message + ' Unlock again to retry.'); return; }
         status(error.name === 'NotAllowedError' ? 'Verification was cancelled. Try again.' : error.message);
       }
     } finally {
@@ -330,8 +400,8 @@
       // No server request or password prompt comes before the passkey.
       prf = await C.getPasskeySecret(stored, controller.signal); check(ticket);
       const bundle = await C.unwrapPasskey(prf, stored); check(ticket);
+      const data = await finishPairing(bundle, prf, stored, ticket); check(ticket);
       prf.fill(0); prf = null;
-      const data = await request('history', bundle.token, {}, controller.signal); check(ticket);
       await enter(bundle, ticket, data);
     } catch (error) {
       if (ticket === generation) showLocked(error.name === 'NotAllowedError' ? 'Passkey verification was cancelled.' : error.message === 'Locked' ? '' : error.message);
@@ -363,6 +433,28 @@
     } catch (error) { if (ticket === generation) chatStatus(error.message); }
     finally { if (ticket === generation) { busy = false; updateComposer(); } }
   });
+  async function copyChatPrivate(value, message) {
+    if (!active) return;
+    const ticket = generation;
+    $('chatCopyFallback').hidden = true; $('chatCopyFallback').value = '';
+    try {
+      await navigator.clipboard.writeText(value);
+      if (ticket === generation) $('chatCopyStatus').textContent = message;
+    } catch {
+      if (ticket !== generation) return;
+      const field = $('chatCopyFallback');
+      field.value = value; field.hidden = false; field.focus(); field.select();
+      $('chatCopyStatus').textContent = 'Copy this privately. Never share it in a public chat.';
+    }
+  }
+  $('copyInvite').addEventListener('click', () => {
+    if (!active?.invite) return;
+    copyChatPrivate(window.location.origin + '/private-vault#invite=' + active.invite, 'Invite copied. Give it only to Ariel.');
+  });
+  $('copyOwnRecovery').addEventListener('click', () => {
+    if (!active?.recovery) return;
+    copyChatPrivate(active.recovery, 'Recovery code copied. Save it securely in your password manager.');
+  });
   $('lock').addEventListener('click', () => showLocked());
   $('forget').addEventListener('click', () => {
     if (!confirm('Remove the encrypted setup from this device? You will need your setup codes again. Messages remain on the server, encrypted.')) return;
@@ -384,4 +476,5 @@
   window.addEventListener('pagehide', () => showLocked());
   window.addEventListener('pageshow', e => { if (e.persisted) showLocked(); });
   showLocked();
+  readIncomingLink();
 })();
