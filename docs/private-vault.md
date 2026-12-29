@@ -1,6 +1,24 @@
 # Private messaging vault
 
-## Provision (before use)
+## Simple first-time pairing (recommended)
+The hosting operator installs a SHA-256 hash of a random, expiring setup link token
+(`VAULT_SETUP_TOKEN_SHA256` and Unix milliseconds in `VAULT_SETUP_EXPIRES_AT`).
+Louie opens the one-time link containing that token in its URL fragment. His phone
+generates the encryption key, Louie's access token and Ariel's one-use invitation
+token locally, then confirms the passkey before provision is attempted. The host
+stores only hashes. The token is consumed by the atomic creation of the identity
+record and never allows replacement of an existing vault or message history.
+The owner copies the one-time invitation link from the unlocked conversation and
+gives it directly to Ariel. Her phone creates its own access token and passkey,
+then consumes the invitation. Reuse is rejected. URL fragments are removed from
+browser history immediately, but a copied or intercepted unused link can be used
+by its holder; share it privately, not in ordinary chat or public links.
+Save your own recovery code in a trusted password manager after setup.
+If a claim response is interrupted, the PRF-wrapped pending credentials persist
+and another passkey unlock retries safely. The persistent identity record contains
+only hashes and is stored on the existing volume, mode 0600.
+
+## Manual provisioning / recovery (advanced)
 The game has no identity accounts. The two game nicknames are **not** authentication.
 This vault stays fail-closed until distinct SHA-256 hashes of two independently generated
 256-bit access codes are configured. Do not add the raw access codes or encryption key to
